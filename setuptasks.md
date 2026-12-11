@@ -44,7 +44,27 @@
   - `INVITE_SECRET`
   - `CRON_SECRET`
   - *(If using real email)* `BREVO_API_KEY` or `RESEND_API_KEY` + `FROM_EMAIL`
-  - *(If using Google Drive media)* `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN`, `GDRIVE_FOLDER_ID`
+  - *(If using Google Drive media)* `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN`, `GDRIVE_ROOT_FOLDER_ID`
+
+## 3b. Google Drive Media Secrets (`GDRIVE_*`)
+- [ ] In [Google Cloud Console](https://console.cloud.google.com/), create or select a project and enable the **Google Drive API**.
+- [ ] Configure the **OAuth consent screen** (External):
+  - Add `drwebsitecreation@gmail.com` as a **Test User** (or publish the app to **Production** so the refresh token does not expire after 7 days).
+- [ ] Create an **OAuth 2.0 Client ID** (**Web application**):
+  - Add `https://developers.google.com/oauthplayground` under **Authorized redirect URIs**.
+  - Copy the **Client ID** (`GDRIVE_CLIENT_ID`) and **Client Secret** (`GDRIVE_CLIENT_SECRET`).
+- [ ] Generate `GDRIVE_REFRESH_TOKEN` in [Google OAuth 2.0 Playground](https://developers.google.com/oauthplayground):
+  - Click the gear icon (top right) → check **Use your own OAuth credentials** → paste your Client ID and Client Secret.
+  - In Step 1, select scope `https://www.googleapis.com/auth/drive.file` → click **Authorize APIs** and sign in with `drwebsitecreation@gmail.com`.
+  - In Step 2, click **Exchange authorization code for tokens** → copy the **Refresh token** (`GDRIVE_REFRESH_TOKEN`).
+- [ ] Create the target root folder in [Google Drive](https://drive.google.com/) and copy its ID from the URL (`https://drive.google.com/drive/folders/<FOLDER_ID>`) as `GDRIVE_ROOT_FOLDER_ID`.
+- [ ] Save all 4 values in your local `.env` (untracked) and upload them to Cloudflare Pages (`new-group`):
+  ```powershell
+  npx wrangler pages secret put GDRIVE_CLIENT_ID --project-name new-group
+  npx wrangler pages secret put GDRIVE_CLIENT_SECRET --project-name new-group
+  npx wrangler pages secret put GDRIVE_REFRESH_TOKEN --project-name new-group
+  npx wrangler pages secret put GDRIVE_ROOT_FOLDER_ID --project-name new-group
+  ```
 
 ## 4. Smoke-Test Live Site
 - [ ] Open `https://new-group.pages.dev` and confirm **New Group** title, branding, and navigation load cleanly.
