@@ -88,6 +88,67 @@ No `.env` file is required to boot locally: it starts **Open Clubhouse** with lo
 
 ---
 
+## Customizing Look & Feel (Upstream-Safe)
+
+Keep all group-specific changes in the override files below rather than editing core files so future `upstream/main` merges stay clean:
+
+1. **Colors, Fonts & Theme (`public/css/custom.css`):**
+   Override CSS tokens for light and dark mode (loaded after core styles):
+   ```css
+   :root {
+     --primary: #1d4ed8;       /* main brand color */
+     --on-primary: #ffffff;    /* text on primary buttons */
+     --accent: #0ea5e9;        /* secondary highlight */
+     --bg: #f8fafc;            /* page background */
+     --surface: #ffffff;       /* cards & panels */
+     --text: #0f172a;          /* main text */
+   }
+
+   [data-theme="dark"] {
+     --primary: #3b82f6;
+     --bg: #0f172a;
+     --surface: #1e293b;
+     --text: #f8fafc;
+   }
+   ```
+   *(Inspect any element in browser DevTools → **Styles** to find the exact `--variable` name it uses.)*
+
+2. **Logo & App Icons (`public/logo.svg`, `public/icons/`):**
+   - Replace `public/logo.svg` with your group's SVG logo (keep the same filename).
+   - Replace the PNGs in `public/icons/` for browser tabs and mobile home-screen installs.
+
+3. **Copy & Terminology (`public/i18n/custom.json`):**
+   Override any UI label by key without editing HTML or JS:
+   ```json
+   {
+     "en": {
+       "nav.clubhouse": "Lounge",
+       "events.title": "Upcoming Meetups"
+     }
+   }
+   ```
+
+4. **Name & Visible Features (`site.config.js`):**
+   Set your group's identity and toggle sections on/off:
+   ```js
+   export const SITE_CONFIG = {
+     COMMUNITY_NAME: 'New Group',
+     SITE_TITLE: 'New Group',
+     SITE_DESCRIPTION: 'Local community hub for New Group.',
+     FEATURE_WAIVER: false,
+     FEATURE_DONATE_PAGE: true
+   };
+   ```
+
+5. **In-App Admin Controls (No Code Required):**
+   Manage events, waitlists, default volunteer duties, Clubhouse channels, member roles/moderators, announcements, gallery items, and custom waiver text directly in the UI.
+
+6. **Preview & Publish:**
+   - Run `npm start` to preview locally (hard-refresh `Ctrl+Shift+R` after CSS edits).
+   - Commit and push to `origin/main`, then deploy with `npm run deploy` (or `npx wrangler pages deploy public --project-name <your-project> --branch main`).
+
+---
+
 ## Downstream Upgrade Workflow
 
 ```bash
