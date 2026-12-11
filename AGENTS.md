@@ -41,6 +41,7 @@ Vanilla **ES6** IIFEs on `window` loaded via `<script>` tags across 13 HTML page
 4. **Parameterized SQL:** Always pass `?` parameters via `.prepare(...).bind(...)`; never interpolate variables into SQL strings.
 5. **PWA Cache & Asset Registration:** Every new file in `public/index.html`, `public/event.html`, `public/404.html`, or their referenced `/js/*.js` and `/css/*.css` core shell bundles must be added to `STATIC_ASSETS` in `public/sw.js`; all `public/*.html` local `/js/` and `/css/` tags must use `?v=<N>` query strings managed by `scripts/bump-version.js`.
 6. **Never commit secrets:** Keep `.dev.vars`, `.env`, and SQLite/backup files untracked; never place credentials inside `scripts/`.
+7. **Keep customizations isolated for upstream merges:** Put group-specific branding, config, styling, and copy overrides in `site.config.js`, `wrangler.toml`, `public/css/custom.css`, and `public/i18n/custom.json` rather than editing core app files, so future merges from `upstream/main` stay clean and low-conflict.
 
 ## 3. Verification Commands
 - `npm run check` / `npm run check:quiet` — full release gate (`lint`, `typecheck`, `test`, `test:workerd`, `test:browser`, `security:scan`); prefer `:quiet` during development.
