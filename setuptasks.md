@@ -66,6 +66,18 @@
   npx wrangler pages secret put GDRIVE_ROOT_FOLDER_ID --project-name new-group
   ```
 
+## 3c. Web Push Notifications (`VAPID_*`, Optional)
+- [ ] Generate a VAPID keypair:
+  ```powershell
+  npx web-push generate-vapid-keys
+  ```
+- [ ] Add `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (e.g. `mailto:you@example.com`) to Cloudflare Pages **Settings → Environment variables**:
+  ```powershell
+  npx wrangler pages secret put VAPID_PUBLIC_KEY --project-name newgroup
+  npx wrangler pages secret put VAPID_PRIVATE_KEY --project-name newgroup
+  npx wrangler pages secret put VAPID_SUBJECT --project-name newgroup
+  ```
+
 ## 4. Smoke-Test Live Site
 - [ ] Open `https://new-group.pages.dev` and confirm **New Group** title, branding, and navigation load cleanly.
 - [ ] Sign in as Admin and create a test event + RSVP.
