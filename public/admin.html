@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 Open Clubhouse
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Sunday Pickup Baseball</title>
+  <link rel="stylesheet" href="/css/style.css?v=203">
+  <link rel="stylesheet" href="/css/style/components.css?v=203">
+  <link rel="stylesheet" href="/css/style/theme-calendar.css?v=203">
+  <link rel="stylesheet" href="/css/style/rsvp-layout.css?v=203">
+  <link rel="stylesheet" href="/css/dialog.css?v=203">
+  <link rel="stylesheet" href="/css/weather.css?v=203">
+  <link rel="stylesheet" href="/css/event.css?v=203">
+  <link rel="stylesheet" href="/css/themes.css?v=203">
+  <link rel="stylesheet" href="/css/custom.css?v=203">
+  <link rel="alternate" type="application/rss+xml" title="Sunday Pickup Baseball Highlights &amp; Updates" href="/feed.xml">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pickup Baseball">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+</head>
+<body>
+  <a href="#main-content" class="pbf-skip-link">Skip to main content</a>
+
+  <!-- Site Header -->
+  <header class="site-header">
+    <nav class="container" id="main-nav" aria-label="Main Navigation">
+      <div class="nav-wrap">
+        <a href="/index.html" class="brand">
+          <img src="/logo.svg" alt="Open Clubhouse Logo" class="brand-logo">
+          <span class="brand-text"><span class="brand-line">Pickup Baseball</span> <span class="brand-line">Foundation</span></span>
+          <span class="brand-short">PBF</span>
+        </a>
+        <div class="nav-links">
+          <a href="/login.html" class="btn-login"><span class="btn-login-icon">⚾ </span><span data-i18n="nav.login">Log In</span></a>
+          <div class="nav-dropdown" id="nav-menu-dropdown">
+            <button type="button" id="nav-menu-toggle" class="nav-menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="nav-menu-panel">
+              <span class="nav-menu-icon" aria-hidden="true">☰</span>
+              <span class="nav-menu-label" data-i18n="nav.menu">Menu</span>
+              <span class="nav-menu-caret" aria-hidden="true">▾</span>
+            </button>
+            <div id="nav-menu-panel" class="nav-dropdown-menu" role="menu" aria-hidden="true">
+              <a href="/clubhouse.html" role="menuitem" class="nav-dropdown-item nav-link-clubhouse" title="Clubhouse Chat &amp; Voice Dugout"><span>💬</span> <span data-i18n="nav.clubhouse">Clubhouse</span></a>
+              <a href="/gallery.html" role="menuitem" class="nav-dropdown-item nav-link-gallery" title="Photo, Video &amp; Art Gallery"><span class="nav-gallery-icon">📸</span> <span data-i18n="nav.gallery">Gallery &amp; Art</span></a>
+              <a href="/about.html" role="menuitem" class="nav-dropdown-item nav-link-about" title="About Open Clubhouse"><span>ℹ️</span> <span data-i18n="nav.about">About Us</span></a>
+              <a href="/donate.html" role="menuitem" class="nav-dropdown-item nav-link-donate"><span>❤️</span> <span data-i18n="nav.donate">Donate</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container" id="main-content" style="margin-top: 32px; margin-bottom: 60px; display: none;">
+
+    <!-- Manager Controls -->
+    <div class="flex-between" style="margin-bottom: 24px;">
+      <div>
+        <span id="admin-header-badge" class="badge badge-orange">👑 Admin Control</span>
+        <h1 style="color: var(--secondary); font-size: 1.8rem; margin-top: 4px;">Game & Org Manager</h1>
+      </div>
+      <div class="flex-row-wrap">
+        <a href="#admin-media-carousel-section" class="btn btn-outline">🖼️ Carousels Media</a>
+        <a href="#admin-security-section" id="admin-security-nav-btn" class="btn btn-outline">🛡️ Access Control &amp; Guest Policy</a>
+        <a href="/api/events/admin/backup-db" id="btn-backup-db" class="btn btn-outline" download data-i18n="backup_scrubbed_btn">📥 Operational SQL (.zip)</a>
+        <button type="button" id="btn-backup-dr" class="btn btn-outline" data-i18n="backup_dr_btn">🔐 Encrypted DR Backup (.pbfenc)</button>
+        <button id="quick-sunday-btn" class="btn btn-primary">⚡ 1-Click: Post Next Sunday @ Noon</button>
+      </div>
+    </div>
+
+    <div id="admin-alert"></div>
+
+    <!-- Setup Health Checklist Card (Admin Only) -->
+    <section class="card" id="admin-setup-health-card" style="display: none; margin-bottom: 24px; border-left: 4px solid var(--primary);">
+      <div class="flex-between" style="gap: 12px; align-items: flex-start; flex-wrap: wrap;">
+        <div>
+          <h2 class="card-title" style="margin-bottom: 4px;" data-i18n="admin.setup_health_title">🩺 Self-Host Setup Health</h2>
+          <p id="admin-setup-health-desc" style="margin: 0; font-size: 0.9rem; color: var(--text-muted);" data-i18n="admin.setup_health_desc">Production secret &amp; adapter checklist for your community instance (run npm run setup or see SELF_HOST.md).</p>
+        </div>
+        <button type="button" id="btn-dismiss-setup-health" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.84rem;" data-i18n="admin.setup_health_dismiss">Dismiss</button>
+      </div>
+      <div id="admin-setup-health-list" style="margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px;"></div>
+    </section>
+
+    <!-- Create Event Card -->
+    <section class="card">
+      <h2 class="card-title" style="margin-bottom: 16px;">Schedule a New Game</h2>
+      
+      <form id="create-event-form">
+        <div class="grid-2col">
+          <div class="form-group">
+            <label for="event-title-input">Game Title *</label>
+            <input type="text" id="event-title-input" value="Sunday Pickup Baseball" required>
+          </div>
+          <div class="form-group">
+            <label for="event-date-input">Date & Time *</label>
+            <input type="datetime-local" id="event-date-input" required>
+          </div>
+        </div>
+
+        <div class="grid-2col">
+          <div class="form-group">
+            <label for="event-location-input">Field Location *</label>
+            <input type="text" id="event-location-input" value="Bushrod Park Field 1" list="common-locations-list" placeholder="e.g. Bushrod Park Field 1" required>
+            <datalist id="common-locations-list">
+              <option value="Bushrod Park Field 1">
+              <option value="Bushrod Park Field 2">
+              <option value="Raimondi Park">
+              <option value="Grove Shafter Park">
+              <option value="Rickey Henderson Field">
+              <option value="Mosswood Park">
+              <option value="San Pablo Park Field 1 (Berkeley)">
+              <option value="San Pablo Park Field 2 (Berkeley)">
+              <option value="James Kenney Park (Berkeley)">
+              <option value="Washington Park (Alameda)">
+              <option value="Big Rec Field (San Francisco)">
+              <option value="Crocker Amazon Park (San Francisco)">
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label for="event-map-input">Map / Directions Link (Optional)</label>
+            <input type="text" id="event-map-input" placeholder="https://maps.google.com/?q=...">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="event-desc-input">Game Details & Announcements</label>
+          <textarea id="event-desc-input" rows="3" placeholder="Field condition, parking details, whether to bring cleats or flats..."></textarea>
+        </div>
+
+        <!-- Roster Size Cap Settings -->
+        <div class="form-group subpanel-card" style="margin-bottom: 16px;">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; margin: 0;">
+            <input type="checkbox" id="event-cap-toggle" style="width: 18px; height: 18px; accent-color: var(--primary);">
+            <span>Limit Playing Roster Size (Auto-Waitlist when full)</span>
+          </label>
+          <div id="event-max-players-wrap" style="display: none; margin-top: 12px; padding-left: 28px;">
+            <div class="flex-row-wrap">
+              <label for="event-max-players-input" class="text-muted-sm">Maximum Confirmed Players:</label>
+              <input type="number" id="event-max-players-input" value="28" min="2" max="100" style="width: 85px; padding: 6px 10px;">
+              <span class="text-muted-sm" style="font-size: 0.8rem;">Additional signups will automatically be placed on the waitlist.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RSVP Access & Allowed Players Whitelist -->
+        <div class="form-group subpanel-card" style="margin-bottom: 16px;">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; margin: 0;">
+            <input type="checkbox" id="event-restrict-toggle" style="width: 18px; height: 18px; accent-color: var(--primary);">
+            <span>🔒 Restrict RSVPs to Specific Invited Players</span>
+          </label>
+          <div id="event-restrict-wrap" style="display: none; margin-top: 14px; padding-left: 28px;">
+            <p class="text-muted-sm" style="margin-bottom: 10px;">
+              Only player accounts with selected email addresses will be permitted to RSVP. The list below shows all registered user accounts.
+            </p>
+            <div class="flex-row-wrap" style="margin-bottom: 10px;">
+              <input type="text" id="allowed-player-search" placeholder="Search player name or email..." style="max-width: 260px; padding: 6px 10px; font-size: 0.85rem;">
+              <button type="button" id="btn-select-all-players" class="btn btn-outline btn-sm">Select All</button>
+              <button type="button" id="btn-deselect-all-players" class="btn btn-outline btn-sm">Deselect All</button>
+              <span id="selected-players-count" class="text-muted-sm" style="font-weight: 600;">0 players selected</span>
+            </div>
+            <div id="allowed-players-list" class="subpanel" style="max-height: 200px; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px;">
+              <span class="text-muted-sm">Loading player accounts...</span>
+            </div>
+            <div style="margin-top: 12px;">
+              <label for="event-extra-allowed-emails" class="text-muted-sm" style="font-weight: 600;">Additional Allowed Emails (one per line or comma-separated):</label>
+              <textarea id="event-extra-allowed-emails" rows="2" placeholder="e.g. guestplayer@gmail.com, coach@example.com" style="margin-top: 4px; font-size: 0.85rem;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Automatic Pre-Event Reminder Emails -->
+        <div class="form-group subpanel-card" style="margin-bottom: 16px;">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; margin: 0;">
+            <input type="checkbox" id="event-auto-reminders-toggle" checked style="width: 18px; height: 18px; accent-color: var(--primary);">
+            <span data-i18n="event.auto_reminders_label">📬 Send automatic 24-hour pre-event reminder emails to confirmed attendees</span>
+          </label>
+        </div>
+
+        <!-- Task Builder Setup -->
+        <div class="form-group subpanel">
+          <div class="flex-between" style="margin-bottom: 12px;">
+            <div>
+              <h3 style="font-size: 1.05rem; color: var(--secondary); margin-bottom: 2px;">🛡️ Game Day Volunteer Tasks</h3>
+              <p class="text-muted-sm" style="font-size: 0.82rem;">These are the tasks players and guests can reserve when they RSVP. Customize them below:</p>
+            </div>
+            <div class="flex-row-wrap" style="gap: 8px;">
+              <button type="button" id="btn-add-task-row" class="btn btn-primary btn-sm">+ Add Task</button>
+              <button type="button" id="btn-save-as-defaults" class="btn btn-secondary btn-sm" title="Save this task list as the default template for all future games">💾 Save as Org Defaults</button>
+              <button type="button" id="btn-reset-default-tasks" class="btn btn-outline btn-sm">↺ Reset</button>
+              <button type="button" id="btn-clear-tasks" class="btn btn-outline btn-sm">✕ Clear All</button>
+            </div>
+          </div>
+          <div id="task-builder-list" style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;"></div>
+        </div>
+
+        <button type="submit" id="create-event-btn" class="btn btn-primary btn-lg" style="margin-top: 8px;">Publish Game</button>
+      </form>
+    </section>
+
+    <!-- Organization Default Template Card -->
+    <section id="default-template-card" class="card" style="margin-top: 28px;">
+      <div class="flex-between">
+        <div>
+          <h2 class="card-title" style="margin-bottom: 2px;">⚙️ Organization Default Tasks Template</h2>
+          <p class="text-muted-sm">These default tasks automatically populate every new Sunday pickup game and the 1-Click game scheduler.</p>
+        </div>
+        <button type="button" id="toggle-default-template-btn" class="btn btn-outline btn-sm">✏️ Edit Default Template</button>
+      </div>
+
+      <div id="default-template-panel" style="display: none; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--border);">
+        <div id="default-template-list" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;"></div>
+        <div class="flex-between">
+          <button type="button" id="btn-add-default-template-row" class="btn btn-outline btn-sm">+ Add Task to Template</button>
+          <button type="button" id="btn-save-default-template" class="btn btn-primary">💾 Save New Default Template</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Manage Existing Games -->
+    <section class="card" style="margin-top: 36px;">
+      <div class="flex-between" style="margin-bottom: 12px;">
+        <div>
+          <h2 class="card-title" style="margin-bottom: 2px;">Active Scheduled Games</h2>
+          <span class="text-muted-sm" style="font-size: 0.82rem;">Manage upcoming games, volunteers, weather, and recorded turnout.</span>
+        </div>
+        <div class="flex-row-wrap">
+          <input type="text" id="admin-game-search-input" placeholder="🔍 Filter games..." style="font-size: 0.82rem; padding: 5px 10px; min-width: 180px; width: auto;" aria-label="Filter games by title or location">
+          <span id="admin-games-count-badge" class="badge badge-gray"></span>
+        </div>
+      </div>
+      <div id="admin-games-scroll-container" class="admin-games-scroll-container">
+        <div id="admin-games-container" style="display: flex; flex-direction: column; gap: 6px; width: 100%;">
+          <p style="color: var(--text-muted); padding: 12px; text-align: center;">Loading games...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Community Highlights & RSS Feed Publisher -->
+    <section class="card" id="post-form-section" style="margin-top: 36px;">
+      <div class="flex-between" style="margin-bottom: 16px;">
+        <div>
+          <h2 class="card-title" style="margin-bottom: 2px;">📢 Community Highlights &amp; RSS Feed</h2>
+          <p class="text-muted-sm">
+            Publish game recaps, video highlights, photo albums, and field updates. Automatically published to <a href="/feed.xml" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">/feed.xml</a> with Media RSS tags and displayed richly on the homepage.
+          </p>
+        </div>
+        <a href="/feed.xml" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">📡 View Live RSS Feed</a>
+      </div>
+
+      <div id="post-form-alert"></div>
+
+      <form id="create-post-form">
+        <div class="grid-2col">
+          <div class="form-group">
+            <label for="post-title-input">Headline / Title *</label>
+            <input type="text" id="post-title-input" placeholder="e.g. Bushrod Walk-Off Thriller! Highlights &amp; Recaps" required>
+          </div>
+          <div class="form-group">
+            <label for="post-event-id-select">Associated Game (Optional)</label>
+            <select id="post-event-id-select">
+              <option value="">-- No specific game --</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="post-content-input">Story / Recap Content *</label>
+          <textarea id="post-content-input" rows="4" placeholder="Write the game recap, volunteer shoutouts, inning details, or community announcement..." required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="post-summary-input">Short Summary / Subtitle (Optional, used in RSS summaries)</label>
+          <input type="text" id="post-summary-input" placeholder="One-line summary for feed readers...">
+        </div>
+
+        <div class="grid-2col">
+          <div class="form-group">
+            <label for="post-media-url-input">External Multimedia URL (Optional)</label>
+            <input type="url" id="post-media-url-input" placeholder="https://www.youtube.com/watch?v=... or https://imgur.com/... or image link">
+            <small class="help-text" style="display: block;">Supports YouTube videos/shorts, image links (Imgur, direct JPG/PNG/WebP), direct video (.mp4/.webm), or audio podcasts.</small>
+          </div>
+          <div class="form-group">
+            <label for="post-media-type-select">Media Format</label>
+            <select id="post-media-type-select">
+              <option value="auto">Auto-detect from link</option>
+              <option value="youtube">YouTube Video / Short</option>
+              <option value="image">Photo / Image</option>
+              <option value="video">Direct Video Clip (.mp4)</option>
+              <option value="audio">Audio Podcast / Broadcast (.mp3)</option>
+              <option value="none">No Media (Text Only)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Real-Time Multimedia Live Preview -->
+        <div id="post-media-preview-container" class="subpanel" style="display: none; margin: 10px 0 20px; border-style: dashed;">
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">📺 Multimedia Live Preview</div>
+          <div id="post-media-preview-target"></div>
+        </div>
+
+        <div class="flex-row-wrap" style="margin-top: 16px;">
+          <button type="submit" id="post-submit-btn" class="btn btn-primary">🚀 Publish Highlight to Community Feed &amp; RSS</button>
+        </div>
+      </form>
+
+      <!-- Manage Existing Published Highlights -->
+      <div style="margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--border);">
+        <h3 style="font-size: 1.15rem; color: var(--secondary); margin-bottom: 12px;">Published Community Highlights</h3>
+        <div id="admin-posts-container"><p class="text-muted-sm">Loading highlights...</p></div>
+      </div>
+    </section>
+
+    <!-- Photo & Video Display Carousels Management -->
+    <section id="admin-media-carousel-section" class="card" style="margin-top: 36px;">
+      <div class="flex-between" style="margin-bottom: 16px;">
+        <div>
+          <h2 class="card-title" style="margin-bottom: 2px;">🖼️ Photo &amp; Video Display Carousels</h2>
+          <p class="text-muted-sm">
+            Manage and edit all community photos and videos. Admins can preview items, edit metadata, publish or unpublish items, and remove media from public display carousels.
+          </p>
+        </div>
+        <div class="flex-row-wrap" style="gap: 8px;">
+          <a href="/gallery.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">👁️ View Live Carousels →</a>
+          <button type="button" id="admin-refresh-media-btn" class="btn btn-outline btn-sm">🔄 Refresh</button>
+        </div>
+      </div>
+
+      <div id="admin-media-alert"></div>
+
+      <!-- Live Filter & Search Controls -->
+      <div class="flex-between" style="margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <div style="display: flex; gap: 4px; flex-wrap: wrap; align-items: center;" id="admin-media-type-filter">
+            <button type="button" class="btn btn-sm btn-outline active admin-media-filter-btn" data-type="all">All Formats</button>
+            <button type="button" class="btn btn-sm btn-outline admin-media-filter-btn" data-type="photo">📷 Photos</button>
+            <button type="button" class="btn btn-sm btn-outline admin-media-filter-btn" data-type="video">🎬 Videos &amp; YouTube</button>
+          </div>
+          <div style="display: flex; gap: 4px; flex-wrap: wrap; align-items: center; border-left: 1px solid var(--border); padding-left: 8px; margin-left: 4px;" id="admin-media-status-filter">
+            <button type="button" class="btn btn-sm btn-outline active admin-media-status-btn" data-status="all">All Status</button>
+            <button type="button" class="btn btn-sm btn-outline admin-media-status-btn" data-status="live">✓ Live</button>
+            <button type="button" class="btn btn-sm btn-outline admin-media-status-btn" data-status="pending">🙈 Hidden</button>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; flex: 1; max-width: 400px; min-width: 220px;">
+          <input type="text" id="admin-media-search-input" placeholder="🔍 Search by title, album, contributor..." style="font-size: 0.84rem; padding: 6px 12px; width: 100%;" aria-label="Search media in carousels">
+          <span id="admin-media-count-badge" class="badge badge-gray" style="white-space: nowrap;">0 items</span>
+        </div>
+      </div>
+
+      <div id="admin-media-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+        <p style="color: var(--text-muted); padding: 24px; text-align: center; grid-column: 1 / -1;">Loading carousel media...</p>
+      </div>
+    </section>
+
+    <!-- Community Directory & Privileges -->
+    <section id="admin-user-mgmt-section" class="card" style="margin-top: 36px; display: none;">
+      <div class="flex-between" style="margin-bottom: 12px;">
+        <div>
+          <h2 class="card-title" style="margin-bottom: 2px;">👥 User Roles & Permissions</h2>
+          <p class="text-muted-sm">Change account roles to assign Organizer or Admin privileges.</p>
+        </div>
+        <button type="button" id="admin-refresh-users-btn" class="btn btn-outline btn-sm">🔄 Refresh</button>
+      </div>
+
+      <div id="admin-user-mgmt-alert"></div>
+
+      <!-- Live Search & Filter Controls -->
+      <div class="flex-between" style="margin-bottom: 12px;">
+        <div style="position: relative; flex: 1; max-width: 380px; min-width: 220px;">
+          <input type="text" id="admin-user-search-input" placeholder="🔍 Filter accounts by name or email..." style="font-size: 0.84rem; padding: 6px 12px;" autocomplete="off" aria-label="Filter accounts by name or email">
+        </div>
+        <div id="admin-user-count-display" class="text-muted-sm" style="font-weight: 600;"></div>
+      </div>
+
+      <div id="admin-users-scroll-container" class="table-responsive admin-users-scroll-container">
+        <table class="data-table data-table-compact">
+          <thead>
+            <tr>
+              <th style="min-width: 170px;">User Account</th>
+              <th style="min-width: 70px;">Games</th>
+              <th style="min-width: 100px;">Role</th>
+              <th style="min-width: 155px;">Waiver</th>
+              <th style="min-width: 150px;" class="admin-certified-col">Paid Badges</th>
+              <th style="min-width: 100px;" class="admin-certified-col">Hero Credits</th>
+              <th style="min-width: 140px;">Change Role</th>
+              <th style="min-width: 145px;">Clubhouse Mod</th>
+              <th style="min-width: 80px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-table-body">
+            <tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 16px;">Loading users...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Access Policy -->
+    <section id="admin-security-section" class="card" style="margin-top: 36px; display: none;">
+      <a id="security-management-section" style="display: block; position: relative; top: -20px; visibility: hidden;"></a>
+      <div style="margin-bottom: 16px;">
+        <h2 class="card-title" style="margin-bottom: 2px;">🛡️ Access Control &amp; Guest Policy</h2>
+        <p class="text-muted-sm">Control anonymous guest RSVPs and manage restricted or banned email addresses.</p>
+      </div>
+
+      <!-- Guest Sign-In Policy Setting -->
+      <div class="subpanel" style="margin-bottom: 24px;">
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; color: var(--secondary); margin-bottom: 4px;">
+          <input type="checkbox" id="setting-require-login" style="width: 18px; height: 18px; cursor: pointer;">
+          Require Email Sign-In to RSVP (Disable Anonymous Guest RSVPs)
+        </label>
+        <p class="text-muted-sm" style="margin-left: 28px;">
+          When checked, players must verify their email and sign in before they can RSVP or claim volunteer equipment tasks. Anonymous guest RSVP forms will be disabled across all games.
+        </p>
+        <div id="settings-alert" style="margin-top: 8px;"></div>
+      </div>
+
+      <!-- Community Media Drop Zero-Login Policy Setting -->
+      <div class="subpanel" style="margin-bottom: 24px;">
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; color: var(--secondary); margin-bottom: 4px;">
+          <input type="checkbox" id="setting-disallow-zero-login-media" style="width: 18px; height: 18px; cursor: pointer;">
+          Disallow Zero-Login Community Media Drops (Require Sign-In to Upload)
+        </label>
+        <p class="text-muted-sm" style="margin-left: 28px;">
+          When checked, visitors must sign in before uploading photos or videos to the Community Media Drop. Leave unchecked to allow immediate drops without logging in.
+        </p>
+        <div id="media-policy-settings-alert" style="margin-top: 8px;"></div>
+      </div>
+
+      <!-- Google Drive & Apps Script Storage Setting -->
+      <div class="subpanel" style="margin-bottom: 24px;">
+        <div class="flex-between" style="margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h3 style="margin: 0; color: var(--secondary); font-size: 1.05rem;">☁️ Google Drive &amp; Apps Script Media Storage</h3>
+            <p class="text-muted-sm" style="margin: 2px 0 0 0;">
+              Route community photo and video uploads directly into your Google Drive via Apps Script to save Cloudflare D1 database storage.
+            </p>
+          </div>
+          <span id="appscript-status-badge" class="badge badge-gray">Local D1 Storage (Default)</span>
+        </div>
+
+        <form id="appscript-settings-form" style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="setting-appscript-url" style="font-weight: 600; font-size: 0.88rem;">Google Apps Script Web App URL</label>
+            <div style="display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap;">
+              <input type="url" id="setting-appscript-url" placeholder="https://script.google.com/macros/s/.../exec" style="flex: 1; min-width: 260px; padding: 8px 12px; font-size: 0.88rem;">
+              <button type="button" id="btn-test-appscript" class="btn btn-outline btn-sm">🔌 Test Connection</button>
+              <button type="submit" id="btn-save-appscript" class="btn btn-primary btn-sm">💾 Save URL</button>
+            </div>
+          </div>
+        </form>
+        <div id="appscript-settings-alert" style="margin-top: 8px;"></div>
+      </div>
+
+      <!-- Banned Email Addresses Section -->
+      <div class="subpanel-card" style="padding: 18px;">
+        <div class="flex-between" style="margin-bottom: 12px;">
+          <div>
+            <h3 style="margin: 0; color: var(--secondary); font-size: 1.05rem;">🚫 Banned Email Addresses</h3>
+            <p class="text-muted-sm" style="margin-top: 2px; font-size: 0.82rem;">Banned emails cannot request login codes, use active sessions, or register for games.</p>
+          </div>
+          <button type="button" id="refresh-banned-btn" class="btn btn-outline btn-sm">🔄 Refresh Bans</button>
+        </div>
+
+        <form id="ban-email-form" class="flex-row-wrap" style="gap: 8px; margin-bottom: 14px;">
+          <input type="email" id="ban-email-input" aria-label="Email address to ban" required placeholder="player-to-block@example.com" style="flex: 2; min-width: 220px; padding: 6px 12px; font-size: 0.88rem;">
+          <input type="text" id="ban-reason-input" aria-label="Ban reason (optional)" placeholder="Reason (optional)" style="flex: 2; min-width: 180px; padding: 6px 12px; font-size: 0.88rem;">
+          <button type="submit" id="ban-submit-btn" class="btn btn-outline btn-sm" style="color: var(--danger); border-color: var(--danger);">🚫 Ban Email</button>
+        </form>
+
+        <div id="banned-emails-alert"></div>
+
+        <div class="table-responsive admin-users-scroll-container" style="max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm);">
+          <table class="data-table data-table-compact">
+            <thead>
+              <tr>
+                <th style="min-width: 180px;">Banned Email</th>
+                <th style="min-width: 150px;">Reason</th>
+                <th style="min-width: 110px;">Date Banned</th>
+                <th style="min-width: 80px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="banned-emails-table-body">
+              <tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 12px;">Loading banned list...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Email Suppressions Section (Resend Webhook Bounces & Complaints) -->
+      <div class="subpanel-card" style="padding: 18px; margin-top: 20px;">
+        <div class="flex-between" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h3 style="margin: 0; color: var(--secondary); font-size: 1.05rem;">📬 Email Suppressions</h3>
+            <p class="text-muted-sm" style="margin-top: 2px; font-size: 0.82rem;">Recipients suppressed due to Resend hard bounces or spam complaints to protect sender reputation. Clearing removes the suppression.</p>
+          </div>
+          <button type="button" id="refresh-suppressions-btn" class="btn btn-outline btn-sm">🔄 Refresh Suppressions</button>
+        </div>
+
+        <div id="suppressions-alert"></div>
+
+        <div class="table-responsive admin-users-scroll-container" style="max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm);">
+          <table class="data-table data-table-compact">
+            <thead>
+              <tr>
+                <th style="min-width: 180px;">Suppressed Email</th>
+                <th style="min-width: 100px;">Reason</th>
+                <th style="min-width: 110px;">Bounce Type</th>
+                <th style="min-width: 90px;">Provider</th>
+                <th style="min-width: 110px;">Date</th>
+                <th style="min-width: 80px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="suppressions-table-body">
+              <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 12px;">Loading suppressions list...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Quarantined Liability Waivers (Admin Legal-Defense Hold) -->
+      <div class="subpanel-card" style="padding: 18px; margin-top: 20px;">
+        <div class="flex-between" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <h3 style="margin: 0; color: var(--secondary); font-size: 1.05rem;" data-i18n="admin.quarantined_title">🔒 Quarantined Waivers (Legal-Defense Hold)</h3>
+            <p class="text-muted-sm" style="margin-top: 2px; font-size: 0.82rem;" data-i18n="admin.quarantined_desc">Sealed waivers retained for 3 years after account erasure (all lookups are audit-logged and auto-purged after retention expires).</p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="refresh-quarantined-waivers-btn" class="btn btn-outline btn-sm" data-i18n="admin.quarantined_refresh">🔄 Refresh</button>
+            <button type="button" id="purge-quarantined-waivers-btn" class="btn btn-outline btn-sm" style="color: var(--danger); border-color: var(--danger);" data-i18n="admin.quarantined_purge">🧹 Purge Expired</button>
+          </div>
+        </div>
+        <div id="quarantined-waivers-alert"></div>
+        <div class="table-responsive admin-users-scroll-container" style="max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-sm);">
+          <table class="data-table data-table-compact">
+            <thead>
+              <tr>
+                <th style="min-width: 150px;" data-i18n="admin.quarantined_col_cert">Certificate ID</th>
+                <th style="min-width: 170px;" data-i18n="admin.quarantined_col_signer">Signer</th>
+                <th style="min-width: 100px;" data-i18n="admin.quarantined_col_signed">Signed</th>
+                <th style="min-width: 110px;" data-i18n="admin.quarantined_col_retention">Retention Until</th>
+                <th style="min-width: 90px;" data-i18n="admin.quarantined_col_action">Action</th>
+              </tr>
+            </thead>
+            <tbody id="quarantined-waivers-table-body">
+              <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 12px;" data-i18n="admin.quarantined_loading">Loading quarantined waivers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script defer src="/js/api/i18n.js?v=203"></script>
+  <script defer src="/js/api/theme-banner.js?v=203"></script>
+  <script defer src="/js/api/ui.js?v=203"></script>
+  <script defer src="/js/api/endpoints.js?v=203"></script>
+  <script defer src="/js/api/media-calendar.js?v=203"></script>
+  <script defer src="/js/api.js?v=203"></script>
+  <script defer src="/js/dialog.js?v=203"></script>
+  <script defer src="/js/weather/drainage.js?v=203"></script>
+  <script defer src="/js/weather/render.js?v=203"></script>
+  <script defer src="/js/weather.js?v=203"></script>
+  <script defer src="/js/admin/backup.js?v=203"></script>
+  <script defer src="/js/admin/events-create.js?v=203"></script>
+  <script defer src="/js/admin/events-tasks.js?v=203"></script>
+  <script defer src="/js/admin/users-moderation.js?v=203"></script>
+  <script defer src="/js/admin/content-media.js?v=203"></script>
+  <script defer src="/js/admin.js?v=203"></script>
+</body>
+</html>

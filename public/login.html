@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 Open Clubhouse
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In or Create Account - Sunday Pickup Baseball</title>
+  <link rel="stylesheet" href="/css/style.css?v=203">
+  <link rel="stylesheet" href="/css/style/components.css?v=203">
+  <link rel="stylesheet" href="/css/style/theme-calendar.css?v=203">
+  <link rel="stylesheet" href="/css/style/rsvp-layout.css?v=203">
+  <link rel="stylesheet" href="/css/dialog.css?v=203">
+  <link rel="stylesheet" href="/css/themes.css?v=203">
+  <link rel="stylesheet" href="/css/custom.css?v=203">
+  <link rel="alternate" type="application/rss+xml" title="Sunday Pickup Baseball Highlights &amp; Updates" href="/feed.xml">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pickup Baseball">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+</head>
+<body>
+  <a href="#main-content" class="pbf-skip-link">Skip to main content</a>
+
+  <!-- Site Header -->
+  <header class="site-header">
+    <nav class="container" id="main-nav" aria-label="Main Navigation">
+      <div class="nav-wrap">
+        <a href="/index.html" class="brand">
+          <img src="/logo.svg" alt="Open Clubhouse Logo" class="brand-logo">
+          <span class="brand-text"><span class="brand-line">Pickup Baseball</span> <span class="brand-line">Foundation</span></span>
+          <span class="brand-short">PBF</span>
+        </a>
+        <div class="nav-links">
+          <a href="/login.html" class="btn-login"><span class="btn-login-icon">⚾ </span><span data-i18n="nav.login">Log In</span></a>
+          <div class="nav-dropdown" id="nav-menu-dropdown">
+            <button type="button" id="nav-menu-toggle" class="nav-menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="nav-menu-panel">
+              <span class="nav-menu-icon" aria-hidden="true">☰</span>
+              <span class="nav-menu-label" data-i18n="nav.menu">Menu</span>
+              <span class="nav-menu-caret" aria-hidden="true">▾</span>
+            </button>
+            <div id="nav-menu-panel" class="nav-dropdown-menu" role="menu" aria-hidden="true">
+              <a href="/clubhouse.html" role="menuitem" class="nav-dropdown-item nav-link-clubhouse" title="Clubhouse Chat &amp; Voice Dugout"><span>💬</span> <span data-i18n="nav.clubhouse">Clubhouse</span></a>
+              <a href="/gallery.html" role="menuitem" class="nav-dropdown-item nav-link-gallery" title="Photo, Video &amp; Art Gallery"><span class="nav-gallery-icon">📸</span> <span data-i18n="nav.gallery">Gallery &amp; Art</span></a>
+              <a href="/about.html" role="menuitem" class="nav-dropdown-item nav-link-about" title="About Open Clubhouse"><span>ℹ️</span> <span data-i18n="nav.about">About Us</span></a>
+              <a href="/donate.html" role="menuitem" class="nav-dropdown-item nav-link-donate"><span>❤️</span> <span data-i18n="nav.donate">Donate</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container" id="main-content" style="max-width: 480px; margin-top: 40px; margin-bottom: 60px;">
+    <div class="card" style="box-shadow: var(--shadow-md);">
+
+      <!-- Visible only when already logged in -->
+      <div id="already-logged-in" style="display: none; padding: 6px 0; text-align: center;">
+        <img src="/logo.svg" alt="Open Clubhouse Logo" style="width: 64px; height: 64px; object-fit: contain; display: inline-block;">
+        <h2 style="color: var(--secondary); font-size: 1.5rem; margin-top: 6px; margin-bottom: 4px;" data-i18n="login.signed_in_title">You are Signed In!</h2>
+        <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;">
+          <strong id="logged-in-user-name" style="color: var(--secondary); font-size: 1.1rem;"></strong>
+          <span id="logged-in-role-badge"></span>
+        </div>
+        <p id="logged-in-user-email" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px;"></p>
+
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <a href="/index.html" class="btn btn-primary" style="font-weight: 700;" data-i18n="login.view_games_btn">⚾ View Scheduled Games</a>
+          <a href="/profile.html" class="btn btn-outline" style="font-weight: 700;" data-i18n="login.profile_btn">👤 Player Profile</a>
+          <a href="/admin.html" id="admin-dashboard-link" class="btn btn-outline" style="display: none; font-weight: 700;">⚙️ Admin Dashboard</a>
+          <a href="/admin.html#admin-security-section" id="admin-security-link" class="btn btn-outline" style="display: none; font-weight: 700;">🛡️ Access Control &amp; Bans</a>
+          <button type="button" id="login-page-logout-btn" class="btn btn-outline" style="color: var(--danger); border-color: var(--danger);" data-i18n="nav.logout">Log Out</button>
+        </div>
+      </div>
+
+      <div id="login-header-section" style="text-align: center; margin-bottom: 20px;">
+        <img src="/logo.svg" alt="Open Clubhouse Logo" style="width: 64px; height: 64px; object-fit: contain; display: inline-block;">
+        <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; margin-bottom: 10px;">
+          <span class="badge badge-green" style="font-size: 0.8rem; padding: 4px 10px;" data-i18n="login.badge_open_public">⚾ Open to the Public</span>
+          <span class="badge badge-orange" style="font-size: 0.8rem; padding: 4px 10px;" data-i18n="login.badge_visitors_welcome">👋 Visitors Welcome</span>
+        </div>
+        <h1 style="color: var(--secondary); font-size: 1.5rem; margin-top: 4px; margin-bottom: 6px;" data-i18n="login.title">Sign In or Create an Account</h1>
+        <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0 0 14px 0; line-height: 1.45;" data-i18n="login.subtitle">
+          Make a free account with just an email address — no invite or password needed. We'll email you a 6-digit code or sign-in link.
+        </p>
+        <div style="background: var(--secondary-light); border: 1px solid var(--as-green-border); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 0.86rem; color: var(--text-main); text-align: left; line-height: 1.45;" data-i18n="login.welcome_banner">
+          First time here? Everyone is welcome! Just enter your email address below to create your account automatically, RSVP for games, and join the Clubhouse.
+        </div>
+      </div>
+
+      <div id="login-alert"></div>
+
+      <!-- STEP 1: Enter Name & Email -->
+      <form id="step-request-form">
+        <div class="form-group">
+          <label for="player-name" data-i18n="login.name_label">Name</label>
+          <input type="text" id="player-name" placeholder="Your name" data-i18n-placeholder="login.name_placeholder" autofocus>
+          <div class="help-text" data-i18n="login.name_help">Optional — helps players recognize you if this is your first time joining us.</div>
+        </div>
+
+        <div class="form-group">
+          <label for="player-email" data-i18n="login.email_label">Email Address *</label>
+          <input type="email" id="player-email" placeholder="you@example.com" required autocomplete="email">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 4px;">
+          <label style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.88rem; cursor: pointer;">
+            <input type="checkbox" id="remember-email" style="width: 16px; height: 16px; cursor: pointer;">
+            <span data-i18n="login.remember_email">Remember my email address on this device</span>
+          </label>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 10px;">
+          <label style="display: flex; align-items: flex-start; gap: 8px; font-weight: 500; font-size: 0.88rem; cursor: pointer;">
+            <input type="checkbox" id="shared-device" style="width: 16px; height: 16px; cursor: pointer; margin-top: 2px;">
+            <span>
+              <span data-i18n="login.shared_device">This is a shared or friend's device (temporary 4-hour sign-in)</span>
+              <span class="help-text" style="display: block; font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;" data-i18n="login.shared_device_help">Signs out when the browser closes or after 4 hours, and won't save your email here.</span>
+            </span>
+          </label>
+        </div>
+
+        <button type="submit" id="send-code-btn" class="btn btn-primary" style="width: 100%; margin-top: 8px;" data-i18n="login.send_code_btn">
+          Continue with Email (Sign In / Join)
+        </button>
+      </form>
+
+      <!-- STEP 2: Enter 6-Digit Code (Hidden initially) -->
+      <form id="step-verify-form" style="display: none;">
+        <div class="alert alert-info" id="code-sent-notice" style="font-size: 0.88rem;"></div>
+
+        <div class="form-group" style="text-align: center;">
+          <label for="auth-code" style="font-size: 1rem;" data-i18n="login.enter_code_label">Enter 6-Digit Code</label>
+          <input
+            type="text"
+            id="auth-code"
+            maxlength="6"
+            placeholder="123456"
+            pattern="[0-9]{6}"
+            required
+            style="font-size: 1.8rem; text-align: center; letter-spacing: 6px; font-weight: bold; width: 220px; margin: 0 auto;"
+          >
+          <div class="help-text" style="margin-top: 8px;" data-i18n="login.code_help">
+            Or click the link sent to your email to log in instantly. (Code expires in 10 minutes.)
+          </div>
+        </div>
+
+        <button type="submit" id="verify-code-btn" class="btn btn-primary" style="width: 100%; margin-top: 14px;" data-i18n="login.verify_btn">
+          Verify &amp; Sign In
+        </button>
+
+        <div style="text-align: center; margin-top: 14px;">
+          <button type="button" id="start-over-btn" class="btn btn-outline btn-sm" data-i18n="login.change_email_btn">
+            ← Change Email
+          </button>
+        </div>
+      </form>
+
+      <div id="login-footer-hint" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 0.82rem; color: var(--text-muted); text-align: center;" data-i18n="login.footer_hint">
+        ⚾ Open to the public • Visitors welcome • Make an account automatically with just an email address.
+      </div>
+    </div>
+
+    <!-- Unauthenticated Visitor Self-Service Erasure Card -->
+    <section class="card" id="visitor-erasure-card" style="box-shadow: var(--shadow-md); margin-top: 20px;" aria-labelledby="visitor-erasure-heading">
+      <div id="erase-data"></div>
+      <details id="visitor-erasure-details">
+        <summary id="visitor-erasure-heading" style="cursor: pointer; font-weight: 700; color: var(--danger); font-size: 0.96rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none;">
+          <span data-i18n="visitor_erasure.title">🗑️ Erase Visitor / RSVP Data</span>
+          <span style="font-size: 0.78rem; font-weight: 500; color: var(--text-muted);" data-i18n="visitor_erasure.summary_hint">Remove RSVPs or data without signing in</span>
+        </summary>
+
+        <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+          <p id="visitor-erasure-notice" style="font-size: 0.82rem; color: var(--text-muted); margin: 0 0 12px 0; line-height: 1.45;" data-i18n="visitor_erasure.notice">
+            Verify your email with a 6-digit code to permanently delete future RSVPs, task assignments, batting practice slots, and consent records, and anonymize past attendance and comments. Legal Waiver Retention Notice: Signed liability waivers remain sealed in restricted Admin-only quarantine for 3 years from signing or your last attended event before permanent deletion.
+          </p>
+
+          <div id="visitor-erasure-alert" style="margin-bottom: 10px;"></div>
+
+          <form id="visitor-erasure-request-form">
+            <div class="form-group">
+              <label for="visitor-erasure-email" data-i18n="visitor_erasure.email_label">Email Address *</label>
+              <input type="email" id="visitor-erasure-email" placeholder="you@example.com" data-i18n-placeholder="visitor_erasure.email_placeholder" required autocomplete="email">
+            </div>
+
+            <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.82rem; color: var(--text-main); margin-bottom: 14px; cursor: pointer;">
+              <input type="checkbox" id="visitor-erasure-keep-gallery" style="width: 16px; height: 16px; margin-top: 2px; cursor: pointer;">
+              <span data-i18n="visitor_erasure.keep_gallery">If an account exists, keep my approved Gallery photos/videos anonymously attributed to "Community Member" (unapproved items are always deleted)</span>
+            </label>
+
+            <button type="submit" id="btn-visitor-erasure-request" class="btn btn-outline" style="width: 100%; color: var(--danger); border-color: var(--danger); font-weight: 700;" data-i18n="visitor_erasure.send_code_btn">
+              📧 Email Erasure Verification Code
+            </button>
+          </form>
+
+          <form id="visitor-erasure-confirm-form" style="display: none; margin-top: 12px;">
+            <div class="alert alert-info" id="visitor-erasure-sent-notice" style="font-size: 0.84rem; margin-bottom: 12px;"></div>
+
+            <div class="form-group" style="text-align: center;">
+              <label for="visitor-erasure-code" style="font-size: 0.92rem; font-weight: 600;" data-i18n="visitor_erasure.code_label">Enter 6-Digit Erasure Code</label>
+              <input
+                type="text"
+                id="visitor-erasure-code"
+                maxlength="6"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                placeholder="123456"
+                data-i18n-placeholder="visitor_erasure.code_placeholder"
+                pattern="[0-9]{6}"
+                required
+                style="font-size: 1.6rem; text-align: center; letter-spacing: 5px; font-weight: bold; width: 200px; margin: 0 auto;"
+              >
+            </div>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+              <button type="submit" id="btn-visitor-erasure-confirm" class="btn" style="flex: 1; background: var(--danger); color: #ffffff; border: 1px solid var(--danger); font-weight: 700;" data-i18n="visitor_erasure.confirm_btn">
+                Permanently Erase My Data
+              </button>
+              <button type="button" id="btn-visitor-erasure-cancel" class="btn btn-outline" data-i18n="visitor_erasure.cancel_btn">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="/js/api/i18n.js?v=203"></script>
+  <script src="/js/api/theme-banner.js?v=203"></script>
+  <script src="/js/api/ui.js?v=203"></script>
+  <script src="/js/api/endpoints.js?v=203"></script>
+  <script src="/js/api/media-calendar.js?v=203"></script>
+  <script src="/js/api.js?v=203"></script>
+  <script src="/js/dialog.js?v=203"></script>
+  <script src="/js/login.js?v=203"></script>
+</body>
+</html>

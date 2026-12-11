@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "include": [
+    "/",
+    "/*.html",
+    "/api/*",
+    "/health",
+    "/feed.xml"
+  ],
+  "exclude": []
+}

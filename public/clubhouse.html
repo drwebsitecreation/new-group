@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 Open Clubhouse
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pickup Baseball Clubhouse — Community Chat &amp; Voice Dugout</title>
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
+  <link rel="stylesheet" href="/css/clubhouse.css?v=203">
+  <link rel="stylesheet" href="/css/clubhouse/composer-context.css?v=203">
+  <link rel="stylesheet" href="/css/clubhouse/modals-themes.css?v=203">
+  <link rel="stylesheet" href="/css/dialog.css?v=203">
+  <link rel="stylesheet" href="/css/themes.css?v=203">
+  <link rel="stylesheet" href="/css/custom.css?v=203">
+</head>
+<body class="clubhouse-body">
+  <a href="#main-content" class="pbf-skip-link">Skip to main content</a>
+  <div class="clubhouse-app" id="clubhouse-app">
+
+    <!-- ==================================================================
+         1. CHANNEL & VOICE SIDEBAR (260px)
+         ================================================================== -->
+    <aside class="ch-sidebar" id="ch-sidebar" aria-label="Channels and Voice Lounges">
+      <header class="ch-server-header">
+        <span>Bushrod Clubhouse</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="ch-server-badge" id="ch-sync-pill">● Live</span>
+          <button type="button" class="ch-icon-btn ch-mobile-close-btn" id="btn-close-sidebar" aria-label="Close channels menu">✕</button>
+        </div>
+      </header>
+
+      <nav class="ch-sidebar-nav" id="ch-sidebar-nav" aria-label="Channels">
+        <div class="ch-channel-scroller" id="ch-channel-list">
+          <!-- Populated dynamically by clubhouse.js -->
+        </div>
+      </nav>
+
+      <div class="ch-covenant-strip" id="ch-covenant-strip">
+        <span>By using the Clubhouse, you implicitly agree to our Behavior Covenant: <strong>no dehumanization</strong>, <strong>no harassment</strong>, goodwill &amp; privacy.</span>
+        <button type="button" class="ch-covenant-link" id="btn-open-covenant">📜 Full Covenant</button>
+      </div>
+
+      <!-- Bottom User Control Bar -->
+      <footer class="ch-user-bar">
+        <div class="ch-user-identity">
+          <div class="ch-user-avatar" id="ch-current-user-avatar">⚾</div>
+          <div class="ch-user-meta">
+            <div class="ch-user-name" id="ch-current-user-name">Signing in...</div>
+            <div class="ch-user-role" id="ch-current-user-role">Community Member</div>
+          </div>
+          <button type="button" class="ch-icon-btn ch-user-vault-btn" id="btn-user-vault" aria-label="Security Vault" title="E2EE Security Vault, Privacy Relay &amp; PBF Shared Drive Status">🔐</button>
+        </div>
+        <div class="ch-voice-status-bar hidden" id="ch-voice-status-bar" role="status">
+          <span>🎙️ Connected: <strong id="ch-voice-status-name">Voice Lounge</strong></span>
+        </div>
+        <div class="ch-voice-controls">
+          <button type="button" class="ch-icon-btn" id="btn-voice-mute" aria-label="Mute or unmute microphone" title="Mute / Unmute Microphone">🎙️</button>
+          <button type="button" class="ch-icon-btn" id="btn-voice-deafen" aria-label="Deafen or undeafen audio" title="Deafen / Undeafen Audio">🎧</button>
+          <button type="button" class="ch-icon-btn" id="btn-voice-screen" aria-label="Share screen" title="Share Screen (720p)">🖥️</button>
+          <button type="button" class="ch-icon-btn" id="btn-voice-leave" aria-label="Disconnect from voice lounge" title="Disconnect from Voice Lounge">📴</button>
+        </div>
+        <div class="ch-user-quick-actions">
+          <button type="button" class="ch-user-quick-btn" id="btn-user-settings" aria-expanded="false" aria-controls="ch-user-settings-card" title="Clubhouse Settings">⚙️ Settings</button>
+        </div>
+        <div class="ch-user-settings-card hidden" id="ch-user-settings-card" role="region" aria-label="Clubhouse Settings">
+          <button type="button" class="ch-user-quick-btn ch-settings-item-btn" id="btn-user-theme" title="Change Appearance Theme &amp; Colors">🎨 Theme</button>
+          <div class="ch-settings-push-section hidden" id="ch-settings-push-section">
+            <div class="ch-settings-push-header">
+              <span>🔔 Push Alerts</span>
+              <button type="button" class="ch-user-quick-btn ch-settings-push-toggle" id="btn-ch-toggle-push" disabled>Enable</button>
+            </div>
+            <div class="ch-settings-push-status" id="ch-push-status">Checking push support...</div>
+            <div class="ch-settings-push-prefs hidden" id="ch-push-prefs">
+              <label><input type="checkbox" id="ch-push-rainouts" /> Rainouts</label>
+              <label><input type="checkbox" id="ch-push-reminders" /> Game reminders</label>
+              <label><input type="checkbox" id="ch-push-announcements" /> Announcements</label>
+              <label><input type="checkbox" id="ch-push-mentions" /> @Mentions of me</label>
+              <label><input type="checkbox" id="ch-push-everyone" /> @channel / @everyone</label>
+              <label><input type="checkbox" id="ch-push-dms" /> Direct messages</label>
+              <label><input type="checkbox" id="ch-push-replies" /> Replies &amp; threads</label>
+              <label><input type="checkbox" id="ch-push-reactions" /> Reactions to my messages</label>
+              <label><input type="checkbox" id="ch-push-moderation" /> Moderation notices</label>
+              <label><input type="checkbox" id="ch-push-hide-previews" /> Hide message previews</label>
+              <label><input type="checkbox" id="ch-push-quiet" /> Quiet hours</label>
+              <div class="ch-push-quiet-row">
+                <input type="time" id="ch-push-quiet-start" value="22:00" aria-label="Quiet hours start" />
+                <span>to</span>
+                <input type="time" id="ch-push-quiet-end" value="07:00" aria-label="Quiet hours end" />
+              </div>
+            </div>
+          </div>
+          <button type="button" class="ch-user-quick-btn ch-settings-item-btn ch-settings-opt-btn hidden" id="btn-clubhouse-opt-toggle" title="Leave or rejoin Clubhouse">🚪 Leave Clubhouse</button>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- ==================================================================
+         3. CENTER MESSAGE & MEDIA STAGE
+         ================================================================== -->
+    <main class="ch-stage" id="main-content" aria-label="Active Channel Conversation">
+      <header class="ch-stage-header">
+        <div class="ch-stage-title-wrap">
+          <button type="button" class="ch-icon-btn ch-mobile-toggle-btn" id="btn-mobile-sidebar" aria-label="Open channels and DMs" title="Channels &amp; DMs">☰</button>
+          <h1 class="ch-stage-title" id="ch-active-channel-name" style="display:inline-block;font-size:inherit;font-weight:inherit;margin:0;">#general</h1>
+          <span class="ch-e2ee-badge" id="ch-active-e2ee-badge" style="display:none;"></span>
+          <button type="button" class="ch-promote-btn hidden" id="btn-dm-verify-key" title="Verify E2EE Key Fingerprints & Safety Number" data-i18n="clubhouse.verify_key_btn">🛡️ Verify Key</button>
+          <span class="ch-stage-topic" id="ch-active-channel-topic">Main community hangout for all players.</span>
+        </div>
+        <div class="ch-stage-actions">
+          <input type="search" class="ch-search-input" id="ch-message-search" placeholder="Search channel..." aria-label="Search channel messages" />
+          <button type="button" class="ch-icon-btn" id="btn-new-channel" aria-label="Create channel" title="Create Channel (Organizers/Admins)">➕</button>
+          <button type="button" class="ch-icon-btn ch-context-toggle-btn" id="btn-mobile-context" aria-label="Open Sunday Game, Thread, and Members panel" title="Sunday Game &amp; Threads">⚾</button>
+        </div>
+      </header>
+
+      <div class="ch-auth-banner hidden" id="ch-auth-banner" role="alert">
+        <span>Sign in with your Pickup Baseball account to join community chat, Direct Messages, and Voice Lounges. Public announcements are visible below.</span>
+        <a href="/login.html?redirect=%2Fclubhouse.html" class="ch-send-btn" style="text-decoration:none;white-space:nowrap;">Sign In →</a>
+      </div>
+
+      <div class="ch-auth-banner hidden" id="ch-optin-banner" role="status">
+        <span><strong>Clubhouse is opt-in.</strong> Join to appear in the members list, post messages, react, and use DMs or Voice Lounges. Leaving later hides your messages until you rejoin.</span>
+        <button type="button" class="ch-send-btn" id="btn-join-clubhouse" style="white-space:nowrap;">Join Clubhouse</button>
+      </div>
+
+      <div class="ch-muted-banner hidden" id="ch-muted-banner" role="status">
+        <span id="ch-muted-banner-text">You are currently muted in Clubhouse by a moderator.</span>
+        <a href="/index.html" class="ch-rsvp-btn" style="text-decoration:none;white-space:nowrap;">Sunday Games →</a>
+      </div>
+
+      <div class="ch-muted-banner hidden" id="ch-dm-e2ee-banner" role="status" style="background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.35);color:var(--ch-text-primary);">
+        <span id="ch-dm-e2ee-banner-text">🔐 Set up or unlock your E2EE Key Vault to encrypt &amp; read Direct Messages.</span>
+        <button type="button" class="ch-send-btn" id="btn-dm-open-vault" style="white-space:nowrap;">🔐 Open E2EE Vault</button>
+      </div>
+
+      <!-- Collapsible Voice / Video / Screen-Share Stage -->
+      <section class="ch-media-stage hidden" id="ch-media-stage" aria-label="Live Voice and Screen Share Stage">
+        <div class="ch-video-grid" id="ch-video-grid"></div>
+      </section>
+
+      <!-- Message Stream -->
+      <div class="ch-message-stream" id="ch-message-stream" role="log" aria-live="polite">
+        <!-- Populated dynamically by clubhouse.js -->
+      </div>
+
+      <!-- Composer Bar -->
+      <div class="ch-composer-wrap" id="ch-drop-zone">
+        <div class="ch-upload-progress hidden" id="ch-upload-progress">
+          <div id="ch-upload-status-text" aria-live="polite">Uploading to PBF Shared Drive...</div>
+          <div class="ch-progress-track">
+            <div class="ch-progress-fill" id="ch-upload-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+          </div>
+        </div>
+        <div class="ch-typing-indicator" id="ch-typing-indicator" aria-live="polite" aria-atomic="true"></div>
+        <div class="ch-gif-picker hidden" id="ch-gif-picker" role="dialog" aria-label="Clubhouse GIF Selector">
+          <div class="ch-gif-picker-header">
+            <span class="ch-gif-picker-title">🎞️ Clubhouse GIFs</span>
+            <div class="ch-gif-tabs" id="ch-gif-tabs" role="tablist" aria-label="GIF Categories">
+              <button type="button" class="ch-gif-tab active" data-gif-tab="all" role="tab" aria-selected="true" tabindex="0">All</button>
+              <button type="button" class="ch-gif-tab" data-gif-tab="starter" role="tab" aria-selected="false" tabindex="-1">Starter Pack</button>
+              <button type="button" class="ch-gif-tab" data-gif-tab="drive" role="tab" aria-selected="false" tabindex="-1">PBF Shared Drive</button>
+            </div>
+            <button type="button" class="ch-icon-btn" id="btn-close-gif-picker" aria-label="Close GIF selector">✕</button>
+          </div>
+          <div class="ch-gif-controls">
+            <input type="search" class="ch-gif-input" id="ch-gif-search-input" placeholder="Filter GIFs by title or tag (local, 0 server calls)..." />
+          </div>
+          <form class="ch-gif-import-form" id="ch-gif-import-form">
+            <input type="url" class="ch-gif-input" id="ch-gif-url-input" placeholder="Paste https:// link to a webhosted .gif or .webp..." required />
+            <input type="text" class="ch-gif-input ch-gif-title-input" id="ch-gif-title-input" placeholder="Short label (optional)" maxlength="80" />
+            <button type="submit" class="ch-send-btn ch-gif-import-btn" id="btn-import-gif-url">Save &amp; Post</button>
+          </form>
+          <div class="ch-gif-import-status" id="ch-gif-import-status">Saved once to PBF Shared Drive &amp; edge-cached (0 D1 binary storage; encrypted inside E2EE DMs).</div>
+          <div class="ch-gif-grid" id="ch-gif-grid">
+            <!-- Populated dynamically by clubhouse.js -->
+          </div>
+        </div>
+        <form class="ch-composer-box" id="ch-composer-form">
+          <button type="button" class="ch-icon-btn" id="btn-attach-file" aria-label="Attach photo or video" title="Upload Photo or HD Video (EXIF GPS Auto-Stripped)">📎</button>
+          <button type="button" class="ch-icon-btn ch-gif-trigger-btn" id="btn-open-gif-picker" aria-label="Open GIF selector" title="Open GIF Selector or Paste GIF Link">GIF</button>
+          <button type="button" class="ch-icon-btn ch-mention-trigger-btn" id="btn-mention-member" aria-label="Mention a member" title="Mention a member (@)">@</button>
+          <input type="file" id="ch-file-input" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/ogg,audio/wav,application/pdf" style="display:none" />
+          <textarea class="ch-composer-input" id="ch-composer-input" aria-label="Message composer" placeholder="Message #general — Press Enter to send, Shift+Enter for newline" rows="1"></textarea>
+          <button type="submit" class="ch-send-btn" id="ch-send-btn">Send</button>
+        </form>
+      </div>
+    </main>
+
+    <!-- ==================================================================
+         4. RIGHT CONTEXT PANEL (320px): SUNDAY GAME CARD, THREADS & MEMBERS
+         ================================================================== -->
+    <aside class="ch-context-panel" id="ch-context-panel" aria-label="Game Day Card, Threads, and Directory">
+      <div class="ch-context-tabs" id="ch-context-tabs" role="tablist" aria-label="Context Tabs">
+        <button type="button" class="ch-context-tab active" data-tab="sunday" id="tab-btn-sunday" role="tab" aria-selected="true" aria-controls="tab-panel-sunday" tabindex="0">⚾ Game</button>
+        <button type="button" class="ch-context-tab" data-tab="thread" id="tab-btn-thread" role="tab" aria-selected="false" aria-controls="tab-panel-thread" tabindex="-1">🧵 Thread</button>
+        <button type="button" class="ch-context-tab" data-tab="members" id="tab-btn-members" role="tab" aria-selected="false" aria-controls="tab-panel-members" tabindex="-1">👥 Members</button>
+        <button type="button" class="ch-context-tab" data-tab="mod" id="tab-btn-mod" role="tab" aria-selected="false" aria-controls="tab-panel-mod" tabindex="-1" style="display:none;">🛡️ Mod</button>
+        <button type="button" class="ch-icon-btn ch-context-close-btn" id="btn-close-context" aria-label="Close right panel">✕</button>
+      </div>
+
+      <!-- Tab 1: Live Sunday Game-Day Card & BP Slot Grid -->
+      <div class="ch-context-body" id="tab-panel-sunday" role="tabpanel" aria-labelledby="tab-btn-sunday" tabindex="0">
+        <div class="ch-widget-card" id="ch-sunday-card">
+          <div class="ch-widget-title">
+            <span>Next Public Game</span>
+            <span class="ch-badge badge-sunday" id="ch-sunday-status-pill">Active</span>
+          </div>
+          <div id="ch-sunday-details">Loading upcoming game...</div>
+          <div id="ch-sunday-guest-notice" class="hidden" style="margin-top:8px;font-size:12px;color:var(--ch-text-secondary);"></div>
+          <div class="ch-rsvp-btn-group" id="ch-quick-rsvp-group">
+            <button type="button" class="ch-rsvp-btn attending" id="btn-quick-rsvp-yes">⚾ I'm Playing</button>
+            <button type="button" class="ch-rsvp-btn declined" id="btn-quick-rsvp-no">Can't Make It</button>
+          </div>
+        </div>
+
+        <div class="ch-widget-card" id="ch-bp-card">
+          <div class="ch-widget-title">
+            <span>Batting Practice (#1–#28)</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span id="ch-bp-count-label">0/28</span>
+              <button type="button" class="ch-promote-btn hidden" id="btn-bp-mod-add" title="Add a batter and walk-up song to the BP lineup">➕ Add Batter</button>
+            </div>
+          </div>
+          <div id="ch-bp-dj-bar" class="ch-bp-dj-bar hidden" aria-label="At-Bat Walk-Up DJ Player">
+            <div class="ch-bp-dj-top">
+              <span class="ch-bp-dj-label">🎧 At-Bat DJ</span>
+              <div class="ch-bp-dj-controls">
+                <button type="button" class="ch-bp-dj-btn" id="btn-bp-dj-prev" title="Previous batter" aria-label="Previous batter">⏮</button>
+                <button type="button" class="ch-bp-dj-btn ch-bp-dj-play" id="btn-bp-dj-play" title="Play 10-second walk-up clip" aria-label="Play 10-second walk-up clip">▶</button>
+                <button type="button" class="ch-bp-dj-btn" id="btn-bp-dj-next" title="Next batter" aria-label="Next batter">⏭</button>
+              </div>
+            </div>
+            <div id="ch-bp-dj-now" class="ch-bp-dj-now">Select a batter to spin their 10s walk-up clip</div>
+            <div id="ch-bp-dj-yt-wrap" class="ch-bp-dj-yt-wrap hidden"></div>
+          </div>
+          <div style="font-size:11.5px;color:var(--ch-text-secondary);margin-bottom:6px;">
+            Click an open slot to claim your spot in Sunday's Batting Practice order:
+          </div>
+          <div class="ch-bp-grid" id="ch-bp-grid"></div>
+        </div>
+
+        <div class="ch-widget-card" id="ch-duties-card">
+          <div class="ch-widget-title">
+            <span>Volunteer Tasks &amp; Crew</span>
+            <button type="button" class="ch-promote-btn" id="btn-sync-game-channel" title="Create or Sync Game-Day Channel">🔄 Sync Channel</button>
+          </div>
+          <div id="ch-duties-list" style="font-size:12.5px;color:var(--ch-text-secondary);"></div>
+        </div>
+
+        <div class="ch-widget-card" id="ch-facilitator-checklist-card">
+          <div class="ch-widget-title">
+            <span>📋 Facilitator Field Checklist</span>
+          </div>
+          <div style="font-size:12px;color:var(--ch-text-secondary);display:flex;flex-direction:column;gap:6px;">
+            <label><input type="checkbox" data-check="drag-bases" /> 11:30 AM — Infield Drag &amp; Throw-Down Bases</label>
+            <label><input type="checkbox" data-check="machine-test" /> 11:45 AM — Pitching Machine &amp; Generator Test</label>
+            <label><input type="checkbox" data-check="bp-lineup" /> 12:00 PM — Batting Practice #1–#28 Lineup Call</label>
+            <label><input type="checkbox" data-check="team-split" /> 12:30 PM — Balanced Sandlot Team Split</label>
+          </div>
+          <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--ch-border);display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="ch-promote-btn" id="btn-split-teams" style="flex:1;">⚾ Split 2 Teams</button>
+              <button type="button" class="ch-promote-btn hidden" id="btn-post-team-split">📤 Post to Chat</button>
+            </div>
+            <div id="ch-team-split-output" class="hidden" style="font-size:11.5px;line-height:1.45;color:var(--ch-text-secondary);background:var(--ch-bg-surface);border:1px solid var(--ch-border);border-radius:6px;padding:8px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Active Thread Drawer -->
+      <div class="ch-context-body" id="tab-panel-thread" role="tabpanel" aria-labelledby="tab-btn-thread" tabindex="0" style="display:none;">
+        <div class="ch-widget-card" id="ch-thread-header">
+          <div class="ch-widget-title">
+            <span>Active Thread</span>
+            <button type="button" class="ch-icon-btn" id="btn-close-thread" aria-label="Close active thread">✕</button>
+          </div>
+          <div id="ch-thread-root-preview" style="font-size:13px;color:var(--ch-text-secondary);">
+            Select "💬 Reply in Thread" on any message to open its discussion thread.
+          </div>
+        </div>
+        <div id="ch-thread-messages" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
+        <form class="ch-composer-box" id="ch-thread-form">
+          <input type="text" class="ch-composer-input" id="ch-thread-input" aria-label="Reply to thread" placeholder="Reply to thread..." />
+          <button type="submit" class="ch-send-btn">Reply</button>
+        </form>
+      </div>
+
+      <!-- Tab 3: Member Directory -->
+      <div class="ch-context-body" id="tab-panel-members" role="tabpanel" aria-labelledby="tab-btn-members" tabindex="0" style="display:none;">
+        <div class="ch-widget-card">
+          <div class="ch-widget-title">
+            <span>Clubhouse Roster &amp; Badges</span>
+          </div>
+          <div id="ch-members-directory" style="display:flex;flex-direction:column;gap:8px;font-size:13px;"></div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Moderation Queue, Blanket Mutes & Moderator Delegation -->
+      <div class="ch-context-body" id="tab-panel-mod" role="tabpanel" aria-labelledby="tab-btn-mod" tabindex="0" style="display:none;">
+        <div class="ch-widget-card">
+          <div class="ch-widget-title">
+            <span>🚩 Open &amp; Recent Reports</span>
+            <button type="button" class="ch-promote-btn" id="btn-mod-refresh-reports" aria-label="Refresh reported messages">↻ Refresh</button>
+          </div>
+          <div id="ch-mod-reports-list" class="ch-mod-list">Loading reports...</div>
+        </div>
+
+        <div class="ch-widget-card">
+          <div class="ch-widget-title">
+            <span>🔇 Blanket Mute &amp; Moderator Roles</span>
+            <button type="button" class="ch-promote-btn" id="btn-mod-refresh-users" aria-label="Refresh users list">↻ Refresh</button>
+          </div>
+          <div id="ch-mod-users-list" class="ch-mod-list">Loading users...</div>
+        </div>
+      </div>
+    </aside>
+    <div class="ch-mobile-backdrop" id="ch-mobile-backdrop" aria-hidden="true"></div>
+  </div>
+
+  <!-- ====================================================================
+       E2EE SECURITY VAULT, PRIVACY RELAY & PBF SHARED DRIVE QUOTA MODAL
+       ==================================================================== -->
+  <div class="ch-modal-backdrop hidden" id="ch-vault-modal">
+    <div class="ch-modal" role="dialog" aria-modal="true" aria-labelledby="ch-vault-modal-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 id="ch-vault-modal-title" style="margin:0;font-size:17px;">🔐 E2EE Key Vault &amp; Privacy Settings</h2>
+        <button type="button" class="ch-icon-btn" id="btn-close-vault-modal" aria-label="Close security vault modal">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--ch-text-secondary);margin-top:0;">
+        Your ECDH P-256 &amp; ECDSA P-256 private keys are generated in your browser with <code>extractable: false</code> and backed up with PBKDF2-SHA256 (600,000 iterations) + AES-GCM-256.
+      </p>
+
+      <label for="ch-vault-passphrase" style="font-size:12.5px;font-weight:700;">Recovery Passphrase (for multi-device E2EE backup):</label>
+      <input type="password" class="ch-input" id="ch-vault-passphrase" placeholder="Enter a strong recovery passphrase..." />
+
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;">
+        <input type="checkbox" id="ch-privacy-relay-toggle" />
+        <span><strong>Hide My IP (Privacy Relay Mode)</strong> — Force WebRTC voice/video to use TURN relay candidates only</span>
+      </label>
+      <div id="ch-privacy-relay-turn-note" class="hidden" style="font-size:11.5px;margin-top:-8px;margin-bottom:12px;"></div>
+
+      <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <button type="button" class="ch-send-btn" id="btn-enroll-keys">Enroll &amp; Backup Keys</button>
+        <button type="button" class="ch-rsvp-btn" id="btn-restore-keys">Restore from Vault</button>
+      </div>
+
+      <div id="ch-vault-status-msg" style="font-size:12px;color:var(--ch-green);margin-bottom:8px;"></div>
+      <div id="ch-vault-own-fp" dir="ltr" class="hidden" style="font-size:11.5px;unicode-bidi:isolate;color:var(--ch-text-secondary);background:rgba(255,255,255,0.04);border:1px solid var(--ch-border);border-radius:6px;padding:8px 10px;margin-bottom:12px;font-family:monospace;word-break:break-word;"></div>
+
+      <div class="ch-widget-card" id="ch-admin-storage-widget" style="margin-bottom:0;">
+        <div class="ch-widget-title">
+          <span>☁️ PBF Shared Drive Media Engine</span>
+          <span id="ch-storage-provider-badge" class="ch-badge">Checking...</span>
+        </div>
+        <div id="ch-storage-quota-text" style="font-size:12px;color:var(--ch-text-secondary);">
+          Direct Resumable Uploads + HTTP 206 Edge Range Streaming active.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       CREATE / EDIT MESSAGE BOARD MODAL
+       ==================================================================== -->
+  <div class="ch-modal-backdrop hidden" id="ch-board-modal">
+    <div class="ch-modal" role="dialog" aria-modal="true" aria-labelledby="ch-board-modal-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 id="ch-board-modal-title" style="margin:0;font-size:17px;">📋 Create Message Board</h2>
+        <button type="button" class="ch-icon-btn" id="btn-close-board-modal" aria-label="Close message board modal">✕</button>
+      </div>
+      <form id="ch-board-form">
+        <input type="hidden" id="board-edit-id" value="" />
+        <label for="board-name-input" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Board Name *</label>
+        <input type="text" class="ch-input" id="board-name-input" placeholder="e.g. #batting-tips" required maxlength="60" />
+
+        <label for="board-category-input" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Category</label>
+        <input type="text" class="ch-input" id="board-category-input" placeholder="Text Channels" value="Text Channels" maxlength="40" />
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <div>
+            <label for="board-type-select" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Board Type</label>
+            <select class="ch-input" id="board-type-select" style="margin-bottom:0;">
+              <option value="text">Text Board</option>
+              <option value="announcement">Announcement Board</option>
+              <option value="voice">Voice Lounge</option>
+            </select>
+          </div>
+          <div>
+            <label for="board-write-role-select" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Who Can Post</label>
+            <select class="ch-input" id="board-write-role-select" style="margin-bottom:0;">
+              <option value="member">All Members</option>
+              <option value="facilitator">Facilitators &amp; Staff</option>
+              <option value="organizer">Organizers &amp; Admin</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="board-topic-input" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Topic / Description</label>
+        <input type="text" class="ch-input" id="board-topic-input" placeholder="What should players post here?" maxlength="200" />
+
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:10px;cursor:pointer;">
+          <input type="checkbox" id="board-private-checkbox" />
+          <span><strong>🔒 Private / Invite-Only Board (ECDH E2EE)</strong> — Only selected members can access &amp; decrypt</span>
+        </label>
+
+        <div id="board-invite-wrap" class="hidden" style="margin-bottom:10px;">
+          <div id="board-invite-members-label" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Invited Members</div>
+          <div id="board-invite-members-list" role="group" aria-labelledby="board-invite-members-label" style="max-height:140px;overflow-y:auto;border:1px solid var(--ch-border);border-radius:6px;padding:6px 8px;background:rgba(0,0,0,0.18);"></div>
+        </div>
+
+        <div id="ch-board-status-msg" style="font-size:12px;color:#ff8a80;margin-bottom:10px;"></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="ch-rsvp-btn declined hidden" id="btn-delete-board" style="flex:0 0 auto;">🗑️ Delete Board</button>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button type="button" class="ch-rsvp-btn" id="btn-cancel-board-modal">Cancel</button>
+            <button type="submit" class="ch-send-btn" id="btn-save-board">Save Board</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       DM & PRIVATE BOARD KEY FINGERPRINT / SAFETY NUMBER VERIFICATION MODAL
+       ==================================================================== -->
+  <div class="ch-modal-backdrop hidden" id="ch-verify-modal">
+    <div class="ch-modal" role="dialog" aria-modal="true" aria-labelledby="ch-verify-modal-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 id="ch-verify-modal-title" style="margin:0;font-size:17px;" data-i18n="clubhouse.verify_modal_title">🛡️ Verify E2EE Security Keys</h2>
+        <button type="button" class="ch-icon-btn" id="btn-close-verify-modal" aria-label="Close key verification modal">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--ch-text-secondary);margin-top:0;" data-i18n="clubhouse.verify_modal_desc">
+        Compare these numbers in person or on a trusted call to verify there is no active man-in-the-middle key swap.
+      </p>
+
+      <div id="ch-verify-warning" class="hidden" style="background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.5);color:#fde68a;border-radius:6px;padding:8px 10px;font-size:12px;margin-bottom:10px;">
+        <strong data-i18n="clubhouse.verify_warning_title">⚠️ Security Key Changed!</strong> <span data-i18n="clubhouse.verify_warning_desc">One or more participants' ECDH public keys differ from what you previously saw. Re-verify before sending sensitive messages.</span>
+      </div>
+
+      <div id="ch-verify-safety-wrap" class="hidden" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-size:12px;font-weight:700;" data-i18n="clubhouse.verify_safety_number_label">Shared 60-Digit Safety Number</span>
+          <button type="button" class="ch-promote-btn" id="btn-copy-safety-number" data-i18n="clubhouse.verify_copy_btn">📋 Copy</button>
+        </div>
+        <div id="ch-verify-safety-number" dir="ltr" style="font-family:monospace;unicode-bidi:isolate;font-size:13.5px;letter-spacing:0.6px;line-height:1.65;background:rgba(0,0,0,0.28);border:1px solid var(--ch-border);border-radius:6px;padding:10px;text-align:center;user-select:all;"></div>
+      </div>
+
+      <div id="ch-verify-peers-list" style="max-height:190px;overflow-y:auto;margin-bottom:10px;font-size:12px;"></div>
+      <div id="ch-verify-status-msg" style="font-size:12px;color:var(--ch-green);margin-bottom:8px;"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="ch-rsvp-btn" id="btn-done-verify-modal" data-i18n="clubhouse.verify_done_btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       STATED-REASON MODERATION / REPORT MODAL
+       ==================================================================== -->
+  <div class="ch-modal-backdrop hidden" id="ch-reason-modal">
+    <div class="ch-modal" role="dialog" aria-modal="true" aria-labelledby="ch-reason-modal-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 id="ch-reason-modal-title" style="margin:0;font-size:17px;">State Reason</h2>
+        <button type="button" class="ch-icon-btn" id="btn-close-reason-modal" aria-label="Close stated reason modal">✕</button>
+      </div>
+      <p id="ch-reason-modal-desc" style="font-size:12.5px;color:var(--ch-text-secondary);margin-top:0;"></p>
+      <form id="ch-reason-form">
+        <label for="ch-reason-input" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Stated Reason *</label>
+        <textarea class="ch-input" id="ch-reason-input" rows="3" placeholder="Explain the reason clearly (minimum 3 characters)..." required minlength="3" maxlength="400" style="resize:vertical;"></textarea>
+        <div id="ch-reason-error" style="font-size:12px;color:#ff8a80;margin-bottom:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="ch-rsvp-btn" id="btn-cancel-reason-modal">Cancel</button>
+          <button type="submit" class="ch-send-btn" id="btn-submit-reason">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       CLUBHOUSE BEHAVIOR COVENANT MODAL (IMPLICIT AGREEMENT)
+       ==================================================================== -->
+  <div class="ch-modal-backdrop hidden" id="ch-covenant-modal">
+    <div class="ch-modal ch-covenant-modal" role="dialog" aria-modal="true" aria-labelledby="ch-covenant-modal-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 id="ch-covenant-modal-title" style="margin:0;font-size:17px;">📜 Clubhouse Behavior Covenant</h2>
+        <button type="button" class="ch-icon-btn" id="btn-close-covenant-modal" aria-label="Close Behavior Covenant">✕</button>
+      </div>
+      <p class="ch-covenant-intro">
+        By accessing, reading, messaging, sharing media, or joining voice in the Bushrod Clubhouse, you implicitly agree to uphold these community standards:
+      </p>
+      <ul class="ch-covenant-list">
+        <li><strong>No Dehumanization:</strong> Zero slurs, hate speech, targeted humiliation, or treating any person as less than human based on identity, background, ability, or status.</li>
+        <li><strong>No Harassment or Unwanted Contact:</strong> No intimidation, stalking, pile-ons, threats, verbal abuse, or continuing unwanted DMs after someone asks you to stop or mutes you.</li>
+        <li><strong>Welcoming Goodwill:</strong> Co-ed, inclusive, all skill levels (beginners to college veterans). Hype great plays on both teams and leave mocking or aggressive trash-talk out of the dugout.</li>
+        <li><strong>Respect Privacy &amp; Never Doxx:</strong> Protect teammates' full names, contact details, locations, and private messages. Do not screenshot or share private boards, E2EE DMs, or personal info outside the Clubhouse without consent.</li>
+        <li><strong>Constructive Disagreement &amp; Field Separation:</strong> Critique ideas cleanly, never attack people. A disagreement or personal mute in chat must never carry over into hostility, exclusion, or unsafe play at Sunday pickup games.</li>
+        <li><strong>No Spam, Scams, or Unsafe Links:</strong> Keep boards focused on baseball and community coordination—no phishing, malicious files, or unapproved commercial solicitation.</li>
+        <li><strong>Accountable Stewardship:</strong> Report violations via <code>🚩</code> with a clear reason. Moderators may hide messages or mute persistent or severe violators from Clubhouse while keeping Sunday pickup baseball fair and accessible.</li>
+      </ul>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+        <button type="button" class="ch-send-btn" id="btn-done-covenant-modal">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       MOD / ORGANIZER BATTING PRACTICE BATTER & WALK-UP SONG MODAL
+       ==================================================================== -->
+  <div class="ch-modal-backdrop hidden" id="ch-bp-mod-modal">
+    <div class="ch-modal" role="dialog" aria-modal="true" aria-labelledby="ch-bp-mod-modal-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 id="ch-bp-mod-modal-title" style="margin:0;font-size:17px;">⚾ Add / Edit BP Batter</h2>
+        <button type="button" class="ch-icon-btn" id="btn-close-bp-mod-modal" aria-label="Close batting practice modal">✕</button>
+      </div>
+      <form id="ch-bp-mod-form">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label for="bp-mod-slot" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">BP Slot *</label>
+            <select class="ch-input" id="bp-mod-slot" style="margin-bottom:0;" required></select>
+          </div>
+          <div>
+            <label for="bp-mod-member" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Clubhouse Member (Optional)</label>
+            <select class="ch-input" id="bp-mod-member" style="margin-bottom:0;">
+              <option value="">— Guest / Walk-In —</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="bp-mod-name" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Batter Name *</label>
+        <input type="text" class="ch-input" id="bp-mod-name" placeholder="Type batter name (member or walk-in guest)" required maxlength="100" />
+
+        <div style="position:relative;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <label for="bp-mod-song-input" style="font-size:12px;font-weight:700;">🎵 Walk-Up Song or YouTube Link (Optional)</label>
+            <button type="button" class="ch-thread-btn hidden" id="btn-bp-mod-clear-song" style="font-size:11px;padding:0 4px;">Clear Song</button>
+          </div>
+          <input type="text" class="ch-input" id="bp-mod-song-input" autocomplete="off" placeholder="Search song &amp; artist, or paste YouTube URL (?t=75)" maxlength="200" style="margin-bottom:0;" />
+          <div id="bp-mod-song-results" class="ch-bp-song-results hidden"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:end;margin-bottom:10px;">
+          <div>
+            <label for="bp-mod-clip-start" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Start Time</label>
+            <input type="text" class="ch-input" id="bp-mod-clip-start" placeholder="0:00" value="0:00" maxlength="10" style="margin-bottom:0;text-align:center;" />
+          </div>
+          <div id="bp-mod-clip-hint" style="font-size:11.5px;color:var(--ch-text-secondary);padding-bottom:8px;">
+            0:00–0:20 uses 30s preview; past 0:20 plays YouTube clip at timestamp.
+          </div>
+        </div>
+
+        <div id="bp-mod-yt-wrap" class="hidden" style="margin-bottom:10px;">
+          <label for="bp-mod-yt-select" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">▶ YouTube Video Match</label>
+          <select class="ch-input" id="bp-mod-yt-select" style="margin-bottom:0;"></select>
+        </div>
+
+        <div id="ch-bp-mod-status" style="font-size:12px;color:#ff8a80;margin-bottom:10px;"></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="ch-rsvp-btn declined hidden" id="btn-bp-mod-remove" style="flex:0 0 auto;">🗑️ Remove Slot</button>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button type="button" class="ch-rsvp-btn" id="btn-cancel-bp-mod-modal">Cancel</button>
+            <button type="submit" class="ch-send-btn" id="btn-save-bp-mod">Save Batter</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       APPEARANCE THEME & MLB MARKET PALETTE MODAL
+       ==================================================================== -->
+  <div class="ch-modal-backdrop hidden" id="ch-theme-modal">
+    <div class="ch-modal ch-theme-modal" role="dialog" aria-modal="true" aria-labelledby="ch-theme-modal-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 id="ch-theme-modal-title" style="margin:0;font-size:17px;">⚾ Baseball Colors &amp; Mode</h2>
+        <button type="button" class="ch-icon-btn" id="btn-close-theme-modal" aria-label="Close theme options">✕</button>
+      </div>
+      <div class="ch-theme-summary" id="ch-theme-summary"></div>
+      <div id="ch-theme-picker-body"></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+        <button type="button" class="ch-send-btn" id="btn-done-theme-modal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="/js/api/i18n.js?v=203"></script>
+  <script defer src="/js/api/theme-banner.js?v=203"></script>
+  <script defer src="/js/api/ui.js?v=203"></script>
+  <script defer src="/js/api/endpoints.js?v=203"></script>
+  <script defer src="/js/api/media-calendar.js?v=203"></script>
+  <script defer src="/js/api.js?v=203"></script>
+  <script defer src="/js/dialog.js?v=203"></script>
+  <script defer src="/js/crypto/storage.js?v=203"></script>
+  <script defer src="/js/crypto.js?v=203"></script>
+  <script defer src="/js/store.js?v=203"></script>
+  <script defer src="/js/store/idb.js?v=203"></script>
+  <script defer src="/js/store/e2ee.js?v=203"></script>
+  <script defer src="/js/store/sync.js?v=203"></script>
+  <script defer src="/js/store/actions.js?v=203"></script>
+  <script defer src="/js/rtc.js?v=203"></script>
+  <script defer src="/js/clubhouse/layout.js?v=203"></script>
+  <script defer src="/js/clubhouse/shell-controls.js?v=203"></script>
+  <script defer src="/js/clubhouse/reactions.js?v=203"></script>
+  <script defer src="/js/clubhouse/messages.js?v=203"></script>
+  <script defer src="/js/clubhouse/composer.js?v=203"></script>
+  <script defer src="/js/clubhouse/e2ee-ui.js?v=203"></script>
+  <script defer src="/js/clubhouse/bp-dj.js?v=203"></script>
+  <script defer src="/js/clubhouse/directory-mod.js?v=203"></script>
+  <script defer src="/js/clubhouse/panels.js?v=203"></script>
+  <script defer src="/js/clubhouse.js?v=203"></script>
+</body>
+</html>

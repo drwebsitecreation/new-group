@@ -1,0 +1,917 @@
+/*
+ * Copyright 2026 Pickup Baseball Foundation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* ==========================================================================
+   Sunday Pickup Baseball Charity - Bay Area Baseball Palette & Stylesheet
+   Colors: San Francisco Giants Orange (#FD5A1E),
+           Oakland Athletics Dark Green (#003831),
+           and Crisp White (#FFFFFF).
+   Pure standard CSS for 10+ year longevity and cross-device responsiveness.
+
+   TABLE OF CONTENTS:
+   1.  Bay Area Palette Tokens (:root + [data-theme="dark"]) — (MLB team themes in /css/themes.css)
+   2.  Base Reset, Layout, Navbar & Typography
+   3.  Fixed Bottom Theme & Mode Controls Dock
+   4.  Interactive Game Calendar (.calendar-sunday-track, .calendar-sunday-card)
+   5.  Group RSVP Steppers, Tasks Checklist & Spectator Badges
+   6.  Live Cloud Calendar Sync Pill & Subscription Panel
+   7.  Community Highlights & RSS Feed Cards
+   8.  Shared Layout & Subpanel Utilities
+   9.  Footer Security Verification Badges
+   ========================================================================== */
+
+/* Accessibility: Skip to Main Content Link */
+.pbf-skip-link {
+  position: absolute;
+  top: -9999px;
+  left: 16px;
+  z-index: 100000;
+  padding: 10px 16px;
+  background: var(--primary, #b83708);
+  color: var(--on-primary, #ffffff);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  border-radius: 0 0 6px 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: top 0.15s ease;
+}
+
+.pbf-skip-link:focus,
+.pbf-skip-link:focus-visible {
+  top: 0;
+  outline: 3px solid var(--focus-ring, var(--as-green));
+  outline-offset: 2px;
+}
+
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2.5px solid var(--focus-ring, var(--secondary));
+  outline-offset: 2px;
+}
+
+:root,
+[data-color-theme="bay-area"] {
+  /* Bay Area Heritage Palette */
+  --as-green: #003831;            /* Oakland A's Dark Forest Green */
+  --as-green-hover: #002823;
+  --as-green-light: #00544a;
+  --as-green-subtle: #e6f0ed;      /* Soft grass badge background */
+  --as-green-border: #b8d7cf;
+
+  --giants-orange: #b83708;       /* WCAG AA accessible SF Giants Burnt Orange (5.86:1 on white) */
+  --giants-orange-hover: #9a2d06;
+  --giants-orange-light: #fff2ed;  /* Warm orange badge background */
+  --giants-orange-border: #fed3c4;
+  --giants-orange-glow: rgba(184, 55, 8, 0.22);
+  --on-primary: #ffffff;
+  --on-secondary: #ffffff;
+  --focus-ring: var(--as-green);
+
+  --crisp-white: #ffffff;
+  --bg-page: #f5f8f7;             /* Clean stadium morning field mist */
+  --bg-card: #ffffff;
+  --bg-subtle: #f7faf9;
+  --bg-input: #ffffff;
+  --border: #dbe4e0;
+  --border-control: #627770;
+  --border-focus: var(--giants-orange);
+
+  /* Typography Colors */
+  --text-main: #0c1f1a;           /* Deep baseball forest charcoal */
+  --text-muted: #546e66;          /* Muted athletic slate */
+  --text-inverted: #ffffff;
+
+  /* Semantic Aliases */
+  --primary: var(--giants-orange);
+  --primary-hover: var(--giants-orange-hover);
+  --primary-light: var(--giants-orange-light);
+  --secondary: var(--as-green);
+  --secondary-hover: var(--as-green-hover);
+  --secondary-light: var(--as-green-subtle);
+  --clay: var(--giants-orange);
+  --clay-light: var(--giants-orange-light);
+
+  --danger: #dc2626;
+  --danger-light: #fee2e2;
+  --success: #00544a;
+  --success-bg: #e6f0ed;
+  --success-border: #8ec2b5;
+  --surface-2: var(--bg-subtle);
+  --text-primary: var(--text-main);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 3px rgba(0, 56, 49, 0.06);
+  --shadow-md: 0 4px 16px -2px rgba(0, 56, 49, 0.08), 0 2px 6px -1px rgba(0, 56, 49, 0.04);
+  --shadow-lg: 0 14px 30px -4px rgba(0, 56, 49, 0.12), 0 6px 12px -3px rgba(0, 56, 49, 0.06);
+  --shadow-orange: 0 4px 14px rgba(253, 90, 30, 0.32);
+
+  /* Hero Banner Theme Tokens */
+  --hero-bg: linear-gradient(140deg, #002621 0%, #003831 60%, #004d43 100%);
+  --hero-glow: radial-gradient(circle at 50% 0%, rgba(253, 90, 30, 0.16) 0%, transparent 62%);
+  --hero-border: var(--giants-orange);
+  --hero-subtitle-bg: rgba(253, 90, 30, 0.22);
+  --hero-subtitle-text: #ffeedb;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+[data-theme="dark"],
+[data-color-theme="bay-area"][data-theme="dark"] {
+  color-scheme: dark;
+  --as-green: #34d399;            /* Scoreboard emerald for high-contrast dark mode headings & links */
+  --as-green-hover: #6ee7b7;
+  --as-green-light: #00544a;
+  --as-green-subtle: rgba(16, 185, 129, 0.14);
+  --as-green-border: rgba(52, 211, 153, 0.32);
+
+  --giants-orange: #ff8a5b;
+  --giants-orange-hover: #ffa07a;
+  --giants-orange-light: rgba(255, 138, 91, 0.16);
+  --giants-orange-border: rgba(255, 138, 91, 0.38);
+  --giants-orange-glow: rgba(255, 138, 91, 0.35);
+  --on-primary: #091311;
+  --on-secondary: #06211a;
+  --focus-ring: var(--as-green);
+
+  --bg-page: #0a1412;             /* Deep stadium night sky */
+  --bg-card: #11221e;             /* Elevated dark dugout card */
+  --bg-subtle: #162b26;           /* Inset surface / table headers */
+  --bg-input: #0d1b18;            /* Form input dark background */
+  --border: #23423b;
+  --border-control: #5e7f78;
+
+  --text-main: #ecfdf5;           /* Crisp stadium floodlight white */
+  --text-muted: #9cc0b7;          /* Muted night-field sage (APCA Lc -62 on card) */
+  --text-inverted: #ffffff;
+
+  --secondary: var(--as-green);
+  --secondary-hover: var(--as-green-hover);
+  --secondary-light: var(--as-green-subtle);
+
+  --danger: #f87171;
+  --danger-light: rgba(239, 68, 68, 0.16);
+  --success: #34d399;
+  --success-bg: rgba(16, 185, 129, 0.14);
+  --success-border: rgba(52, 211, 153, 0.35);
+
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 16px -2px rgba(0, 0, 0, 0.45), 0 2px 6px -1px rgba(0, 0, 0, 0.3);
+  --hero-bg: linear-gradient(140deg, #051410 0%, #0c2621 60%, #11362e 100%);
+  --hero-glow: radial-gradient(circle at 50% 0%, rgba(255, 107, 53, 0.28) 0%, transparent 62%);
+  --hero-border: var(--giants-orange);
+  --hero-subtitle-bg: rgba(255, 107, 53, 0.2);
+  --hero-subtitle-text: #ffe0d4;
+  --shadow-lg: 0 14px 30px -4px rgba(0, 0, 0, 0.6), 0 6px 12px -3px rgba(0, 0, 0, 0.4);
+}
+
+/* Alternate MLB team color themes live in /css/themes.css */
+
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+/* Technical & numeric token isolation for bidirectional / RTL text stability */
+.tech-token,
+[data-tech-token] {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f5f8f7;
+  background-color: var(--bg-page);
+  color: #0c1f1a;
+  color: var(--text-main);
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Container */
+.container {
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Header & Nav */
+header.site-header {
+  background: var(--bg-card);
+  border-top: 2px solid var(--giants-orange);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  overflow: visible;
+}
+
+.nav-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-height: 48px;
+  max-height: 56px;
+  padding: 6px 0;
+  overflow: visible;
+}
+
+.nav-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--as-green);
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-short {
+  display: none;
+}
+
+.nav-user-name {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--secondary);
+  max-width: 115px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.footer-logo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-inline-end: 4px;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  flex-shrink: 0;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+/* Flex gap fallback for legacy browsers (Safari < 14.5, Chrome < 84) */
+.nav-links > * + * {
+  margin-inline-start: 10px;
+}
+@supports (gap: 10px) {
+  .nav-links > * + * {
+    margin-inline-start: 0;
+  }
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: var(--as-green);
+  font-weight: 600;
+  font-size: 0.92rem;
+  transition: color 0.15s;
+}
+
+.nav-links a:hover {
+  color: var(--giants-orange);
+}
+
+.nav-link-donate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none !important;
+  color: var(--text-main) !important;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border);
+  box-sizing: border-box;
+  flex-shrink: 0;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
+}
+
+.nav-link-donate:hover {
+  color: var(--giants-orange) !important;
+  border-color: var(--giants-orange);
+  background: var(--giants-orange-light);
+}
+
+.nav-link-donate.active {
+  background: var(--giants-orange-light);
+  border-color: var(--giants-orange);
+  color: var(--giants-orange) !important;
+}
+
+[data-theme="dark"] .nav-link-donate {
+  color: var(--text-main) !important;
+}
+
+[data-theme="dark"] .nav-link-donate:hover,
+[data-theme="dark"] .nav-link-donate.active {
+  color: var(--giants-orange) !important;
+  background: var(--giants-orange-light);
+  border-color: var(--giants-orange);
+}
+
+.nav-link-gallery {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nav-link-gallery:hover,
+.nav-link-gallery.active {
+  background: var(--as-green-subtle);
+  color: var(--as-green-hover);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.05s, box-shadow 0.15s;
+  letter-spacing: 0.01em;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background-color: var(--giants-orange);
+  color: var(--on-primary, #ffffff);
+  box-shadow: 0 2px 8px rgba(253, 90, 30, 0.25);
+}
+
+.btn-primary:hover {
+  background-color: var(--giants-orange-hover);
+  box-shadow: var(--shadow-orange);
+}
+
+.btn-secondary {
+  background-color: var(--as-green);
+  color: var(--on-secondary, #ffffff);
+  box-shadow: 0 2px 8px rgba(0, 56, 49, 0.2);
+}
+
+.btn-secondary:hover {
+  background-color: var(--as-green-hover);
+}
+
+.btn-outline {
+  background-color: transparent;
+  border: 1.5px solid var(--as-green);
+  color: var(--as-green);
+}
+
+.btn-outline:hover,
+.btn-outline.active {
+  background-color: var(--as-green);
+  color: var(--on-secondary, #ffffff);
+}
+
+.btn-login {
+  background-color: var(--giants-orange);
+  color: var(--on-primary, #ffffff) !important;
+  font-weight: 700;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  box-shadow: 0 2px 8px rgba(253, 90, 30, 0.3);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  border: 1.5px solid transparent;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  transition: background-color 0.15s, transform 0.05s, box-shadow 0.15s;
+}
+
+.btn-login:hover {
+  background-color: var(--giants-orange-hover);
+  box-shadow: 0 4px 12px rgba(253, 90, 30, 0.45);
+  color: var(--on-primary, #ffffff) !important;
+  transform: translateY(-1px);
+}
+
+.btn-login:active {
+  transform: translateY(1px);
+}
+
+.btn-danger {
+  background-color: var(--danger);
+  color: var(--crisp-white);
+}
+
+.btn-danger:hover {
+  background-color: #b91c1c;
+}
+
+[data-theme="dark"] .btn-danger {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .btn-danger:hover {
+  background-color: #b91c1c;
+}
+
+.btn-sm {
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  border-radius: 6px;
+}
+
+.btn-xs {
+  padding: 4px 10px;
+  min-height: 28px;
+  font-size: 0.76rem;
+  border-radius: 5px;
+}
+
+.btn-lg {
+  padding: 14px 26px;
+  font-size: 1.05rem;
+  border-radius: 10px;
+}
+
+/* Hero Section */
+.hero {
+  background: var(--hero-glow), var(--hero-bg);
+  color: var(--crisp-white);
+  padding: 32px 0 28px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 4px solid var(--hero-border, var(--giants-orange));
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.hero > .container {
+  position: relative;
+  z-index: 2;
+}
+
+.hero-slideshow-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hero-slideshow-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.1);
+  will-change: transform, opacity;
+  transition: opacity 1.8s ease-in-out;
+}
+
+.hero-slideshow-slide.is-active {
+  opacity: 1;
+}
+
+@keyframes hero-pan-left {
+  from { transform: scale(1.12) translate3d(-2.5%, -1%, 0); }
+  to { transform: scale(1.12) translate3d(2.5%, 1%, 0); }
+}
+
+@keyframes hero-pan-right {
+  from { transform: scale(1.12) translate3d(2.5%, 1%, 0); }
+  to { transform: scale(1.12) translate3d(-2.5%, -1%, 0); }
+}
+
+.hero-slideshow-slide.is-panning-left {
+  animation: hero-pan-left 26s ease-in-out forwards;
+}
+
+.hero-slideshow-slide.is-panning-right {
+  animation: hero-pan-right 26s ease-in-out forwards;
+}
+
+.hero-slideshow-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(10, 26, 22, 0.58) 0%, rgba(10, 26, 22, 0.72) 100%);
+  pointer-events: none;
+}
+
+.hero-slideshow-next-btn {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(10, 26, 22, 0.55);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.hero-slideshow-next-btn:hover,
+.hero-slideshow-next-btn:focus-visible {
+  background: rgba(10, 26, 22, 0.82);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slideshow-slide {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}
+
+.hero-subtitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--hero-subtitle-text, #ffeedb);
+  background: var(--hero-subtitle-bg, rgba(253, 90, 30, 0.22));
+  border: 1px solid var(--hero-border, rgba(253, 90, 30, 0.45));
+  padding: 4px 14px;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+}
+
+.hero-title {
+  font-size: clamp(1.7rem, 3.6vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.15;
+  margin-bottom: 10px;
+  letter-spacing: -0.03em;
+  color: var(--crisp-white);
+  text-shadow: 0 2px 4px rgba(0, 30, 25, 0.4);
+}
+
+.hero-desc {
+  max-width: 680px;
+  margin: 0 auto 16px;
+  color: #dce7e4;
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+
+/* Cards & Layout */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  box-shadow: none;
+  margin-bottom: 18px;
+  transition: border-color 0.15s ease;
+}
+
+.card:hover {
+  border-color: var(--border);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.card-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--as-green);
+  letter-spacing: -0.025em;
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.badge-green {
+  background: var(--as-green-subtle);
+  color: var(--as-green);
+  border: 1px solid var(--as-green-border);
+}
+
+.badge-orange {
+  background: var(--giants-orange-light);
+  color: var(--giants-orange);
+  border: 1px solid var(--giants-orange-border);
+}
+
+.badge-blue {
+  background: var(--secondary-light);
+  color: var(--secondary);
+  border: 1px solid var(--as-green-border);
+}
+
+.badge-gray {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.badge-yellow {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
+[data-theme="dark"] .badge-yellow {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.badge-rainout {
+  background: #334155;
+  color: #f8fafc;
+  border: 1px solid #64748b;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+}
+
+[data-theme="dark"] .badge-rainout {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+/* Rainout Banner & Styling */
+#rainout-banner {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15);
+  animation: rainoutFadeIn 0.3s ease-out;
+}
+
+@keyframes rainoutFadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rainout-banner-inner {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 22px 24px;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  color: #f8fafc;
+  border: 2px solid #38bdf8;
+  border-radius: var(--radius-md);
+}
+
+.rainout-icon {
+  font-size: 2.4rem;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.rainout-content {
+  flex: 1;
+}
+
+.rainout-title {
+  margin: 0 0 6px 0;
+  color: #ffffff;
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.rainout-subtitle {
+  margin: 0 0 12px 0;
+  color: #cbd5e1;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.rainout-note-box {
+  background: rgba(255, 255, 255, 0.08);
+  border-inline-start: 4px solid #38bdf8;
+  padding: 10px 14px;
+  border-radius: 4px;
+  margin: 10px 0;
+}
+
+.rainout-note-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #38bdf8;
+  margin-bottom: 2px;
+}
+
+.rainout-note-text {
+  margin: 0;
+  font-size: 0.98rem;
+  color: #f1f5f9;
+  font-style: italic;
+}
+
+.rainout-timestamp {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin-top: 8px;
+}
+
+/* Organizer Inline Weather & Rainout Controls */
+.organizer-inline-panel {
+  background: var(--bg-subtle);
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  transition: border-color 0.2s;
+}
+
+.organizer-inline-panel.rainout-active {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.04);
+}
+
+.organizer-inline-panel .panel-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.organizer-inline-panel .panel-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.organizer-inline-panel .panel-title {
+  margin: 0 0 2px 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--secondary);
+}
+
+.organizer-inline-panel .panel-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.organizer-inline-panel .panel-body {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+/* Rainout RSVP alert notice */
+.alert-rainout {
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  color: #334155;
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  font-size: 0.92rem;
+}
+
+[data-theme="dark"] .alert-rainout {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+/* Event Details & Grid */
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.meta-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--as-green-subtle);
+  border: 1px solid var(--as-green-border);
+  color: var(--as-green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.meta-icon.orange {
+  background: var(--giants-orange-light);
+  border-color: var(--giants-orange-border);
+  color: var(--giants-orange);
+}
+
+.duty-progress-track {
+  width: 100%;
+  height: 7px;
+  background: var(--border);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.duty-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--giants-orange), var(--as-green));
+  border-radius: var(--radius-full);
+  transition: width 0.3s ease;
+}
+

@@ -1,0 +1,937 @@
+// @ts-check
+/*
+ * Copyright 2026 Pickup Baseball Foundation
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/**
+ * Member Profile, Certified Shift Badges, Privacy Consent, Notification Preferences & EXIF-Safe Avatar Upload
+ */
+(function () {
+  'use strict';
+
+  /** @type {PBFUser|null} */
+  var currentMember = null;
+
+  document.addEventListener('DOMContentLoaded', async function () {
+    currentMember = await API.getMe();
+    if (!currentMember) {
+      if (window.PBFDialog) {
+        await window.PBFDialog.alert(API.t('profile.signin_required', 'Please sign in to view and edit your profile.'));
+      }
+      window.location.href = '/login.html';
+      return;
+    }
+
+    API.renderNav(currentMember);
+    populateProfileData();
+    if (typeof API.getPublicConfig === 'function') {
+      API.getPublicConfig().then(function (cfg) {
+        if (!API.isFeatureEnabled('certifiedShifts', cfg)) {
+          var certCard = document.getElementById('profile-certified-shifts-card');
+          if (certCard) certCard.style.display = 'none';
+        }
+      }).catch(function () {});
+    }
+    setupHistoryPanel();
+    setupClubhouseOptIn();
+    setupSessionManagement();
+    setupDataExport();
+    setupAvatarUpload();
+    setupProfileForm();
+    setupPushNotifications();
+    setupWalkupSongAutocomplete();
+    setupAccountErasure();
+    setupLogoutButtons();
+  });
+
+  function setupLogoutButtons() {
+    var logoutBtns = [
+      /** @type {HTMLButtonElement|null} */ (document.getElementById('profile-logout-btn')),
+      /** @type {HTMLButtonElement|null} */ (document.getElementById('profile-logout-btn-bottom'))
+    ];
+    logoutBtns.forEach(function (btn) {
+      if (btn) {
+        btn.addEventListener('click', async function () {
+          btn.disabled = true;
+          btn.textContent = 'Logging out...';
+          await API.logout();
+        });
+      }
+    });
+  }
+
+  function populateProfileData() {
+    if (!currentMember) return;
+    var nameInput = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-name'));
+    var emailInput = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-email'));
+    var bioInput = /** @type {HTMLTextAreaElement|null} */ (document.getElementById('profile-bio'));
+    var walkupInput = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-walkup-song'));
+    if (nameInput) nameInput.value = currentMember.name || '';
+    if (emailInput) emailInput.value = currentMember.email || '';
+    if (bioInput) bioInput.value = currentMember.bio || '';
+    if (walkupInput) {
+      var parsedWalkup = parseWalkupSong(currentMember.walkup_song);
+      ProfileUI.state.selectedWalkupSong = parsedWalkup;
+      walkupInput.value = parsedWalkup ? parsedWalkup.label : '';
+      renderWalkupSongCard(parsedWalkup);
+    }
+
+    var charCount = document.getElementById('bio-char-count');
+    if (charCount) charCount.textContent = (currentMember.bio || '').length + ' / 280';
+
+    var roleBadge = document.getElementById('role-badge');
+    if (roleBadge) {
+      if (currentMember.isAdmin || currentMember.role === 'admin') {
+        roleBadge.className = 'badge badge-orange';
+        roleBadge.textContent = '👑 Administrator';
+      } else if (currentMember.role === 'organizer') {
+        roleBadge.className = 'badge badge-green';
+        roleBadge.textContent = '🛡️ Event Organizer';
+      } else {
+        roleBadge.className = 'badge badge-gray';
+        roleBadge.textContent = '👤 Member';
+      }
+    }
+
+    var machinePill = document.getElementById('badge-machine-pill');
+    if (machinePill) {
+      machinePill.className = currentMember.machineBadge ? 'badge badge-green' : 'badge badge-gray';
+      machinePill.textContent = currentMember.machineBadge
+        ? '⚡ Pitching Machine: Certified'
+        : '⚡ Pitching Machine: Uncertified';
+    }
+
+    var fieldPill = document.getElementById('badge-field-pill');
+    if (fieldPill) {
+      fieldPill.className = currentMember.fieldBadge ? 'badge badge-green' : 'badge badge-gray';
+      fieldPill.textContent = currentMember.fieldBadge
+        ? '🚜 Field Dragging: Certified'
+        : '🚜 Field Dragging: Uncertified';
+    }
+
+    var heroCreditsPill = document.getElementById('hero-credits-pill');
+    if (heroCreditsPill) {
+      var credits = currentMember.heroCredits || 0;
+      heroCreditsPill.textContent = '🛡️ ' + credits + ' Backup Hero Credit' + (credits === 1 ? '' : 's');
+    }
+
+    var waiverPill = document.getElementById('badge-waiver-pill');
+    var waiverBtn = document.getElementById('profile-waiver-btn');
+    var waiverDesc = document.getElementById('profile-waiver-desc');
+    if (waiverPill) {
+      var wStatus = currentMember.waiverStatus || currentMember.waiver_status || 'none';
+      if (wStatus === 'digital') {
+        waiverPill.className = 'badge badge-green';
+        waiverPill.textContent = '✓ Signed Digitally';
+        if (waiverBtn) {
+          waiverBtn.className = 'btn btn-outline btn-sm';
+          waiverBtn.textContent = '📄 View / Print Waiver →';
+        }
+        if (waiverDesc) {
+          waiverDesc.textContent = 'Your signed digital Consent, Waiver and Indemnity is sealed on file.';
+        }
+      } else if (wStatus === 'paper') {
+        waiverPill.className = 'badge badge-green';
+        waiverPill.textContent = '✓ Paper Copy on File';
+        if (waiverBtn) {
+          waiverBtn.className = 'btn btn-outline btn-sm';
+          waiverBtn.textContent = '📄 View Waiver Form →';
+        }
+        if (waiverDesc) {
+          waiverDesc.textContent = 'An administrator has recorded your signed paper waiver on file.';
+        }
+      } else {
+        waiverPill.className = 'badge badge-orange';
+        waiverPill.textContent = '⏳ Unsigned';
+        if (waiverBtn) {
+          waiverBtn.className = 'btn btn-primary btn-sm';
+          waiverBtn.textContent = '✍️ Sign Waiver →';
+        }
+      }
+    }
+
+    renderClubhouseOptInState();
+    renderPrivacyAndNotificationToggles();
+    renderAvatarPreview();
+  }
+
+  function renderPrivacyAndNotificationToggles() {
+    var rosterVisEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-roster-visibility'));
+    var profileShareEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-profile-sharing'));
+    var notifyRsvpEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-notify-rsvp'));
+    var notifyRainEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-notify-rainouts'));
+    var notifyRemEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-notify-reminders'));
+    var notifyCommEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-notify-community'));
+
+    if (rosterVisEl) {
+      rosterVisEl.checked = Boolean(currentMember && (currentMember.rosterVisibility || currentMember.roster_visibility === 1));
+    }
+    if (profileShareEl) {
+      profileShareEl.checked = Boolean(currentMember && (currentMember.profileSharing || currentMember.profile_sharing === 1));
+    }
+    if (notifyRsvpEl) {
+      notifyRsvpEl.checked = currentMember && currentMember.notifyRsvpConfirm !== undefined
+        ? Boolean(currentMember.notifyRsvpConfirm)
+        : !(currentMember && currentMember.notify_rsvp_confirm === 0);
+    }
+    if (notifyRainEl) {
+      notifyRainEl.checked = currentMember && currentMember.notifyRainouts !== undefined
+        ? Boolean(currentMember.notifyRainouts)
+        : !(currentMember && currentMember.notify_rainouts === 0);
+    }
+    if (notifyRemEl) {
+      notifyRemEl.checked = currentMember && currentMember.notifyEventReminders !== undefined
+        ? Boolean(currentMember.notifyEventReminders)
+        : !(currentMember && currentMember.notify_event_reminders === 0);
+    }
+    if (notifyCommEl) {
+      notifyCommEl.checked = Boolean(currentMember && (currentMember.notifyCommunityUpdates || currentMember.notify_community_updates === 1));
+    }
+  }
+
+  function renderClubhouseOptInState() {
+    var pill = document.getElementById('badge-clubhouse-pill');
+    var btn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-profile-clubhouse-optin'));
+    var openLink = document.getElementById('profile-clubhouse-link');
+    var desc = document.getElementById('profile-clubhouse-desc');
+    if (!pill || !btn) return;
+
+    var optedIn = Boolean(currentMember && (currentMember.clubhouseOptedIn || currentMember.clubhouse_opted_in === 1));
+    if (optedIn) {
+      pill.className = 'badge badge-green';
+      pill.textContent = '✓ Opted In';
+      btn.className = 'btn btn-outline btn-sm';
+      btn.style.color = 'var(--danger)';
+      btn.style.borderColor = 'var(--danger)';
+      btn.textContent = 'Leave Clubhouse';
+      if (openLink) openLink.style.display = 'inline-block';
+      if (desc) {
+        desc.textContent = 'You are an active Clubhouse member. Leaving hides your messages, reactions, and directory listing until you rejoin.';
+      }
+    } else {
+      pill.className = 'badge badge-gray';
+      pill.textContent = 'Not Opted In';
+      btn.className = 'btn btn-primary btn-sm';
+      btn.style.color = '';
+      btn.style.borderColor = '';
+      btn.textContent = 'Join Clubhouse';
+      if (openLink) openLink.style.display = 'none';
+      if (desc) {
+        desc.textContent = 'Opt in to appear in the Clubhouse members list, chat, react, and join DMs or voice lounges. Leaving hides your messages and reactions until you rejoin.';
+      }
+    }
+  }
+
+  function setupClubhouseOptIn() {
+    var btn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-profile-clubhouse-optin'));
+    if (!btn) return;
+    btn.addEventListener('click', async function () {
+      var currentlyIn = Boolean(currentMember && (currentMember.clubhouseOptedIn || currentMember.clubhouse_opted_in === 1));
+      var nextState = !currentlyIn;
+      btn.disabled = true;
+      btn.textContent = nextState ? 'Joining...' : 'Leaving...';
+      try {
+        var res = await API.setClubhouseOptIn(nextState);
+        if (res.error) {
+          showAlert(res.error, true);
+        } else if (currentMember) {
+          currentMember.clubhouseOptedIn = Boolean(res.clubhouseOptedIn);
+          currentMember.clubhouse_opted_in = res.clubhouse_opted_in ? 1 : 0;
+          renderClubhouseOptInState();
+          showAlert(
+            nextState
+              ? 'You opted in to the Clubhouse! Your profile and any prior messages are now visible.'
+              : 'You left the Clubhouse. Your profile, messages, and reactions are hidden until you opt back in.',
+            false
+          );
+        }
+      } catch (err) {
+        showAlert('Failed to update Clubhouse membership.', true);
+      } finally {
+        btn.disabled = false;
+        renderClubhouseOptInState();
+      }
+    });
+  }
+
+  /**
+   * @param {number} activeCount
+   * @param {number} maxSessions
+   * @param {boolean} isTemporary
+   */
+  function updateSessionBadgeUi(activeCount, maxSessions, isTemporary) {
+    var pill = document.getElementById('badge-sessions-pill');
+    if (!pill) return;
+    var count = Number(activeCount || 1);
+    var cap = Number(maxSessions || 5);
+    var label = count + ' / ' + cap + ' Active Device' + (count === 1 ? '' : 's');
+    if (isTemporary) {
+      label += ' • Temporary (4h)';
+    }
+    pill.className = count > 1 ? 'badge badge-orange' : 'badge badge-green';
+    pill.textContent = label;
+  }
+
+  async function loadSessionStatus() {
+    var pill = document.getElementById('badge-sessions-pill');
+    if (!pill) return;
+    try {
+      var res = await API.getActiveSessions();
+      if (res && !res.error && typeof res.activeCount === 'number') {
+        updateSessionBadgeUi(res.activeCount, res.maxSessions, Boolean(res.currentSessionTemporary));
+      } else {
+        updateSessionBadgeUi(1, 5, Boolean(currentMember && currentMember.sessionIsTemporary));
+      }
+    } catch (err) {
+      updateSessionBadgeUi(1, 5, Boolean(currentMember && currentMember.sessionIsTemporary));
+    }
+  }
+
+  function setupSessionManagement() {
+    loadSessionStatus();
+    var btn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-logout-other-devices'));
+    if (!btn) return;
+    btn.addEventListener('click', async function () {
+      btn.disabled = true;
+      var origText = btn.textContent;
+      btn.textContent = 'Signing out...';
+      try {
+        var res = await API.logoutOtherDevices();
+        if (res.error) {
+          showAlert(res.error, true);
+        } else {
+          updateSessionBadgeUi(res.activeCount || 1, res.maxSessions || 5, Boolean(currentMember && currentMember.sessionIsTemporary));
+          showAlert(res.message || 'Signed out of all other devices.', false);
+        }
+      } catch (err) {
+        showAlert('Failed to sign out of other devices.', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    });
+  }
+
+  /**
+   * @param {Blob} blob
+   * @param {string} filename
+   */
+  function triggerJsonBlobDownload(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+
+  function setupDataExport() {
+    var btn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-export-my-data'));
+    var decryptCheckbox = /** @type {HTMLInputElement|null} */ (document.getElementById('export-decrypt-e2ee-checkbox'));
+    if (!btn) return;
+
+    btn.addEventListener('click', async function () {
+      btn.disabled = true;
+      var origText = btn.textContent;
+      btn.textContent = API.t('profile.export_working', '⏳ Preparing export...');
+
+      try {
+        var bundle = await API.exportMyData();
+        if (!bundle || bundle.error) {
+          showAlert((bundle && bundle.error) || API.t('profile.export_failed', 'Failed to export your data: {error}', { error: 'Request failed' }), true);
+          return;
+        }
+
+        var finalBundle = bundle;
+        var shouldDecrypt = Boolean(decryptCheckbox && decryptCheckbox.checked);
+
+        if (shouldDecrypt && window.ClubhouseCrypto && typeof window.ClubhouseCrypto.decryptExportBundle === 'function') {
+          try {
+            finalBundle = await window.ClubhouseCrypto.decryptExportBundle(bundle, {
+              getPassphrase: function () {
+                if (!window.PBFDialog || typeof window.PBFDialog.prompt !== 'function') {
+                  return Promise.resolve(null);
+                }
+                return window.PBFDialog.prompt(
+                  API.t(
+                    'profile.export_passphrase_msg',
+                    'Enter your E2EE Key Vault passphrase to decrypt your encrypted Clubhouse messages in-browser before saving:'
+                  ),
+                  '',
+                  {
+                    title: API.t('profile.export_passphrase_title', '🔐 Unlock E2EE Key Vault'),
+                    inputType: 'password',
+                    placeholder: API.t('profile.export_passphrase_placeholder', 'Enter vault passphrase...'),
+                    confirmLabel: API.t('profile.export_passphrase_confirm', 'Unlock & Decrypt')
+                  }
+                );
+              }
+            });
+          } catch (decErr) {
+            var errObj = /** @type {any} */ (decErr);
+            if (errObj && errObj.code === 'EXPORT_DECRYPT_CANCELLED') {
+              return;
+            }
+            if (errObj && errObj.name === 'OperationError') {
+              showAlert(API.t('profile.export_wrong_passphrase', 'Incorrect E2EE vault passphrase. Encrypted messages could not be decrypted.'), true);
+              return;
+            }
+            showAlert(
+              API.t('profile.export_failed', 'Failed to export your data: {error}', {
+                error: (errObj && errObj.message) || 'Decryption error'
+              }),
+              true
+            );
+            return;
+          }
+        }
+
+        var jsonText = JSON.stringify(finalBundle, null, 2);
+        var blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+        var dateStr = new Date().toISOString().slice(0, 10);
+        triggerJsonBlobDownload(blob, 'pickup-baseball-data-export-' + dateStr + '.json');
+
+        var summary = finalBundle && finalBundle.chat ? finalBundle.chat.decryption_summary : null;
+        if (summary && summary.decrypted > 0) {
+          showAlert(
+            API.t(
+              'profile.export_success_decrypted',
+              'Your personal data export (with {count} decrypted E2EE message(s)) has been downloaded.',
+              { count: summary.decrypted }
+            ),
+            false
+          );
+        } else {
+          showAlert(API.t('profile.export_success', 'Your personal data export has been downloaded.'), false);
+        }
+      } catch (err) {
+        var eObj = /** @type {any} */ (err);
+        showAlert(
+          API.t('profile.export_failed', 'Failed to export your data: {error}', {
+            error: (eObj && eObj.message) || 'Unknown error'
+          }),
+          true
+        );
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    });
+  }
+
+  function renderAvatarPreview() {
+    var container = document.getElementById('avatar-preview-container');
+    var removeBtn = document.getElementById('btn-remove-avatar');
+    if (!container || !removeBtn || !currentMember) return;
+    var safeAvatar = API.safeAvatarUrl(currentMember.avatarUrl || '');
+
+    if (safeAvatar) {
+      container.innerHTML = '<img src="' + API.escapeHtml(safeAvatar) + '" alt="' + API.escapeHtml(currentMember.name) + '" class="profile-avatar-preview">';
+      removeBtn.style.display = 'inline-block';
+    } else {
+      var initial = API.escapeHtml((currentMember.name || 'P').charAt(0).toUpperCase());
+      container.innerHTML = '<span class="profile-avatar-placeholder">' + initial + '</span>';
+      removeBtn.style.display = 'none';
+    }
+  }
+
+  /**
+   * @param {File} file
+   * @param {number} maxDim
+   * @param {number} quality
+   * @returns {Promise<File|Blob>}
+   */
+  function compressAndStripExif(file, maxDim, quality) {
+    var limit = maxDim || 256;
+    var q = quality || 0.85;
+    return new Promise(function (resolve) {
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var width = img.width;
+        var height = img.height;
+        if (width > limit || height > limit) {
+          if (width > height) {
+            height = Math.round((height * limit) / width);
+            width = limit;
+          } else {
+            width = Math.round((width * limit) / height);
+            height = limit;
+          }
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        var ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(function (blob) {
+          resolve(blob ? new File([blob], 'avatar.jpg', { type: 'image/jpeg' }) : file);
+        }, 'image/jpeg', q);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      };
+      img.src = url;
+    });
+  }
+
+  function setupAvatarUpload() {
+    var fileInput = /** @type {HTMLInputElement|null} */ (document.getElementById('avatar-file-input'));
+    var removeBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-remove-avatar'));
+    if (!fileInput || !removeBtn) return;
+
+    fileInput.addEventListener('change', async function (e) {
+      var target = /** @type {HTMLInputElement|null} */ (e.target);
+      var rawFile = target && target.files ? target.files[0] : null;
+      if (!rawFile) return;
+
+      showAlert('Processing & uploading photo...', false);
+      var cleanFile = await compressAndStripExif(rawFile, 256, 0.85);
+
+      try {
+        var res = await API.uploadAvatar(cleanFile);
+        if (res.error) {
+          showAlert(res.error, true);
+          renderAvatarPreview();
+        } else if (currentMember) {
+          currentMember.avatarUrl = res.avatarUrl;
+          showAlert('Profile picture updated!', false);
+          renderAvatarPreview();
+          API.renderNav(currentMember);
+        }
+      } catch (err) {
+        showAlert('Failed to upload photo.', true);
+        renderAvatarPreview();
+      }
+    });
+
+    removeBtn.addEventListener('click', async function () {
+      var ok = window.PBFDialog
+        ? await window.PBFDialog.confirm(API.t('profile.confirm_remove_avatar', 'Remove your profile picture?'), { danger: true })
+        : false;
+      if (!ok) return;
+      try {
+        var res = await API.deleteAvatar();
+        if (res.error) {
+          showAlert(res.error, true);
+        } else if (currentMember) {
+          currentMember.avatarUrl = undefined;
+          showAlert('Profile picture removed.', false);
+          renderAvatarPreview();
+          API.renderNav(currentMember);
+        }
+      } catch (err) {
+        showAlert('Error removing photo.', true);
+      }
+    });
+  }
+
+  function setupProfileForm() {
+    var form = /** @type {HTMLFormElement|null} */ (document.getElementById('profile-form'));
+    var bioInput = /** @type {HTMLTextAreaElement|null} */ (document.getElementById('profile-bio'));
+    var charCount = document.getElementById('bio-char-count');
+    if (!form || !bioInput) return;
+
+    bioInput.addEventListener('input', function () {
+      if (charCount) charCount.textContent = bioInput.value.length + ' / 280';
+    });
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var saveBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-save-profile'));
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = API.t('profile.saving_btn', 'Saving...');
+      }
+
+      var nameInput = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-name'));
+      var name = nameInput ? nameInput.value.trim() : '';
+      var bio = bioInput.value.trim();
+      var walkupInput = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-walkup-song'));
+      var walkupRaw = walkupInput ? walkupInput.value.trim() : '';
+      var walkupSong = '';
+      if (walkupRaw) {
+        if (ProfileUI.state.selectedWalkupSong && ProfileUI.state.selectedWalkupSong.label === walkupRaw) {
+          var toSave = {
+            label: ProfileUI.state.selectedWalkupSong.label,
+            trackName: ProfileUI.state.selectedWalkupSong.trackName || '',
+            artistName: ProfileUI.state.selectedWalkupSong.artistName || '',
+            albumName: ProfileUI.state.selectedWalkupSong.albumName || '',
+            releaseYear: ProfileUI.state.selectedWalkupSong.releaseYear || '',
+            artworkUrl: ProfileUI.state.selectedWalkupSong.artworkUrl || '',
+            deezerId: ProfileUI.state.selectedWalkupSong.deezerId || '',
+            durationSec: Number(ProfileUI.state.selectedWalkupSong.durationSec) > 0 ? Math.min(3600, Math.round(Number(ProfileUI.state.selectedWalkupSong.durationSec))) : 0,
+            clipStart: normalizeClipStart(ProfileUI.state.selectedWalkupSong.clipStart, ProfileUI.state.selectedWalkupSong.durationSec),
+            youtubeId: ProfileUI.state.selectedWalkupSong.youtubeId || '',
+            youtubeTitle: ProfileUI.state.selectedWalkupSong.youtubeTitle ? String(ProfileUI.state.selectedWalkupSong.youtubeTitle).slice(0, 100) : '',
+            clipUrl: ProfileUI.state.selectedWalkupSong.clipUrl || ''
+          };
+          if (!toSave.deezerId && ProfileUI.state.selectedWalkupSong.previewUrl) {
+            toSave.previewUrl = ProfileUI.state.selectedWalkupSong.previewUrl;
+          }
+          walkupSong = JSON.stringify(toSave);
+        } else {
+          walkupSong = walkupRaw;
+        }
+      }
+      var rosterVisEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-roster-visibility'));
+      var profileShareEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-profile-sharing'));
+      var notifyRsvpEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-notify-rsvp'));
+      var notifyRainEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-notify-rainouts'));
+      var notifyRemEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-notify-reminders'));
+      var notifyCommEl = /** @type {HTMLInputElement|null} */ (document.getElementById('profile-notify-community'));
+
+      /** @type {Record<string, any>} */
+      var consentPayload = { walkup_song: walkupSong };
+      if (rosterVisEl) consentPayload.roster_visibility = Boolean(rosterVisEl.checked);
+      if (profileShareEl) consentPayload.profile_sharing = Boolean(profileShareEl.checked);
+      if (notifyRsvpEl) consentPayload.notify_rsvp_confirm = Boolean(notifyRsvpEl.checked);
+      if (notifyRainEl) consentPayload.notify_rainouts = Boolean(notifyRainEl.checked);
+      if (notifyRemEl) consentPayload.notify_event_reminders = Boolean(notifyRemEl.checked);
+      if (notifyCommEl) consentPayload.notify_community_updates = Boolean(notifyCommEl.checked);
+
+      try {
+        var res = await API.updateProfile(name, bio, consentPayload);
+        if (res.error) {
+          showAlert(res.error, true);
+        } else if (currentMember && res.user) {
+          currentMember.name = res.user.name;
+          currentMember.bio = res.user.bio;
+          currentMember.walkup_song = res.user.walkup_song || null;
+          ProfileUI.state.selectedWalkupSong = parseWalkupSong(currentMember.walkup_song);
+          renderWalkupSongCard(ProfileUI.state.selectedWalkupSong);
+          if (res.user.rosterVisibility !== undefined) currentMember.rosterVisibility = Boolean(res.user.rosterVisibility);
+          if (res.user.roster_visibility !== undefined) currentMember.roster_visibility = res.user.roster_visibility ? 1 : 0;
+          if (res.user.profileSharing !== undefined) currentMember.profileSharing = Boolean(res.user.profileSharing);
+          if (res.user.profile_sharing !== undefined) currentMember.profile_sharing = res.user.profile_sharing ? 1 : 0;
+          if (res.user.notifyRsvpConfirm !== undefined) currentMember.notifyRsvpConfirm = Boolean(res.user.notifyRsvpConfirm);
+          if (res.user.notifyRainouts !== undefined) currentMember.notifyRainouts = Boolean(res.user.notifyRainouts);
+          if (res.user.notifyEventReminders !== undefined) currentMember.notifyEventReminders = Boolean(res.user.notifyEventReminders);
+          if (res.user.notifyCommunityUpdates !== undefined) currentMember.notifyCommunityUpdates = Boolean(res.user.notifyCommunityUpdates);
+          renderPrivacyAndNotificationToggles();
+          showAlert(API.t('profile.updated_success', 'Profile and privacy settings updated successfully!'), false);
+          API.renderNav(currentMember);
+        }
+      } catch (err) {
+        showAlert(API.t('profile.update_failed', 'Error updating profile.'), true);
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = API.t('profile.save_btn', 'Save Changes');
+        }
+      }
+    });
+  }
+
+  function setupAccountErasure() {
+    var sendCodeBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-erasure-send-code'));
+    var confirmPanel = document.getElementById('erasure-confirm-panel');
+    var codeInput = /** @type {HTMLInputElement|null} */ (document.getElementById('erasure-otp-code'));
+    var confirmBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-erasure-confirm'));
+    var cancelBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('btn-erasure-cancel'));
+    var keepGalleryChk = /** @type {HTMLInputElement|null} */ (document.getElementById('erasure-keep-gallery'));
+    var alertBox = document.getElementById('erasure-alert');
+
+    /**
+     * @param {string} msg
+     * @param {boolean} isError
+     */
+    function setErasureAlert(msg, isError) {
+      if (!alertBox) return;
+      if (!msg) {
+        alertBox.innerHTML = '';
+        return;
+      }
+      alertBox.innerHTML = '<div class="alert ' + (isError ? 'alert-error' : 'alert-success') + '" style="font-size: 0.82rem; margin: 0;">' + API.escapeHtml(msg) + '</div>';
+    }
+
+    if (sendCodeBtn) {
+      sendCodeBtn.addEventListener('click', async function () {
+        if (!currentMember || !currentMember.email) return;
+        sendCodeBtn.disabled = true;
+        var origText = sendCodeBtn.textContent;
+        sendCodeBtn.textContent = API.t('profile.erasure_sending_code', 'Sending code...');
+        setErasureAlert('', false);
+        try {
+          var res = await API.sendLoginCode(currentMember.email, currentMember.name || '', false);
+          if (res && res.error) {
+            setErasureAlert(res.error, true);
+          } else {
+            if (confirmPanel) confirmPanel.style.display = 'block';
+            if (codeInput) codeInput.focus();
+            setErasureAlert(API.t('profile.erasure_code_sent', 'Verification code sent to your email. Enter the 6-digit code below to confirm deletion.'), false);
+          }
+        } catch (err) {
+          setErasureAlert(API.t('profile.erasure_send_failed', 'Failed to send verification code.'), true);
+        } finally {
+          sendCodeBtn.disabled = false;
+          sendCodeBtn.textContent = origText;
+        }
+      });
+    }
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', function () {
+        if (confirmPanel) confirmPanel.style.display = 'none';
+        if (codeInput) codeInput.value = '';
+        setErasureAlert('', false);
+      });
+    }
+
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', async function () {
+        var code = codeInput ? codeInput.value.trim() : '';
+        if (!code || code.length < 6) {
+          setErasureAlert(API.t('profile.erasure_enter_code', 'Please enter the 6-digit verification code sent to your email.'), true);
+          return;
+        }
+
+        var confirmMsg = API.t(
+          'profile.erasure_confirm_dialog',
+          'Permanently delete your account and personal data? This cannot be undone. Any signed liability waiver will stay in restricted 3-year legal-defense quarantine before automatic purge.'
+        );
+        var ok = window.PBFDialog
+          ? await window.PBFDialog.confirm(confirmMsg, {
+              title: API.t('profile.erasure_title', 'Delete Account & Erase Data'),
+              confirmLabel: API.t('profile.erasure_confirm_btn', 'Permanently Delete My Account'),
+              danger: true
+            })
+          : false;
+        if (!ok) return;
+
+        confirmBtn.disabled = true;
+        var origText = confirmBtn.textContent;
+        confirmBtn.textContent = API.t('profile.erasure_deleting_btn', 'Deleting...');
+        setErasureAlert('', false);
+        try {
+          var res = await API.deleteMyAccount({
+            code: code,
+            keep_approved_gallery: Boolean(keepGalleryChk && keepGalleryChk.checked)
+          });
+          if (res && res.error) {
+            setErasureAlert(res.error, true);
+            return;
+          }
+
+          API.clearDataCaches(true);
+          API.clearDiagnostics();
+          if (typeof window !== 'undefined' && window.ClubhouseCrypto && typeof window.ClubhouseCrypto.clearMemoryKeys === 'function') {
+            window.ClubhouseCrypto.clearMemoryKeys();
+          }
+          await API.clearClubhouseIndexedDb();
+
+          if (window.PBFDialog) {
+            await window.PBFDialog.alert(
+              (res && (res.waiverRetentionNotice || res.message)) || API.t('profile.erasure_deleted_fallback', 'Your account has been deleted.')
+            );
+          }
+          window.location.href = '/index.html';
+        } catch (err) {
+          setErasureAlert(API.t('profile.erasure_delete_failed', 'Failed to delete account. Please try again.'), true);
+        } finally {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = origText;
+        }
+      });
+    }
+  }
+
+  /**
+   * @param {string} msg
+   * @param {boolean} isError
+   */
+  function showAlert(msg, isError) {
+    var box = document.getElementById('profile-alert');
+    if (box) {
+      box.innerHTML = '<div class="alert ' + (isError ? 'alert-error' : 'alert-success') + '">' + API.escapeHtml(msg) + '</div>';
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function setupHistoryPanel() {
+    var panel = /** @type {HTMLDetailsElement|null} */ (document.getElementById('profile-history-panel'));
+    var body = document.getElementById('profile-history-body');
+    if (!panel || !body) return;
+    var loaded = false;
+    panel.addEventListener('toggle', function () {
+      if (!panel.open || loaded) return;
+      loaded = true;
+      body.textContent = API.t('profile.history_loading', 'Loading...');
+      fetch('/api/auth/me/history', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+        var esc = API.escapeHtml;
+        var badges = (d.milestones || []).map(function (/** @type {any} */ m) { return '<li>' + esc(m.label) + '</li>'; }).join('');
+        var countsText = API.t('profile.history_counts', '{events} Events attended, {tasks} Volunteer Tasks completed', {
+          events: String(d.events_attended || 0),
+          tasks: String(d.tasks_completed || 0)
+        });
+        var noMilestonesText = API.t('profile.history_no_milestones', 'No milestones yet');
+        body.innerHTML = '<p id="history-counts">' + esc(countsText) + '</p>' +
+          '<ul id="history-milestones">' + (badges || '<li>' + esc(noMilestonesText) + '</li>') + '</ul>';
+      }).catch(function () { loaded = false; body.textContent = API.t('profile.history_load_error', 'Could not load history.'); });
+    });
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var rawData = window.atob(base64);
+    var outputArray = new Uint8Array(rawData.length);
+    for (var i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  function setupPushNotifications() {
+    var statusEl = document.getElementById('profile-push-status');
+    var toggleBtn = /** @type {HTMLButtonElement | null} */ (document.getElementById('btn-toggle-push'));
+    var prefsBox = document.getElementById('profile-push-prefs');
+    var cbRainouts = /** @type {HTMLInputElement | null} */ (document.getElementById('push-notify-rainouts'));
+    var cbReminders = /** @type {HTMLInputElement | null} */ (document.getElementById('push-notify-reminders'));
+    var cbAnnouncements = /** @type {HTMLInputElement | null} */ (document.getElementById('push-notify-announcements'));
+    if (!statusEl || !toggleBtn || !prefsBox) return;
+
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      statusEl.textContent = 'Browser push notifications are not supported in this browser.';
+      return;
+    }
+
+    var vapidPublicKey = null;
+    var isSubscribed = false;
+
+    function syncUi() {
+      toggleBtn.disabled = !vapidPublicKey;
+      toggleBtn.textContent = isSubscribed ? 'Disable Push' : 'Enable Push';
+      prefsBox.style.display = isSubscribed ? 'flex' : 'none';
+      if (!vapidPublicKey) {
+        statusEl.textContent = 'Push notifications are not configured on this server yet (VAPID_PUBLIC_KEY unset).';
+      } else {
+        statusEl.textContent = isSubscribed
+          ? 'Enabled on this browser. Choose which alerts you want below:'
+          : 'Opt in to receive instant rainout or pre-game alerts in this browser.';
+      }
+    }
+
+    function readPrefPayload() {
+      return {
+        notify_rainouts: cbRainouts ? cbRainouts.checked : true,
+        notify_reminders: cbReminders ? cbReminders.checked : true,
+        notify_announcements: cbAnnouncements ? cbAnnouncements.checked : false
+      };
+    }
+
+    Promise.all([
+      fetch('/api/push/vapid-public-key', { credentials: 'same-origin' }).then(function (r) { return r.json(); }),
+      fetch('/api/push/preferences', { credentials: 'same-origin' }).then(function (r) { return r.json(); })
+    ]).then(function (results) {
+      var keyRes = results[0] || {};
+      var prefRes = results[1] || {};
+      vapidPublicKey = keyRes.enabled ? keyRes.publicKey : null;
+      isSubscribed = Boolean(prefRes.subscribed);
+      if (cbRainouts && typeof prefRes.notify_rainouts === 'boolean') cbRainouts.checked = prefRes.notify_rainouts;
+      if (cbReminders && typeof prefRes.notify_reminders === 'boolean') cbReminders.checked = prefRes.notify_reminders;
+      if (cbAnnouncements && typeof prefRes.notify_announcements === 'boolean') cbAnnouncements.checked = prefRes.notify_announcements;
+      syncUi();
+    }).catch(function () {
+      statusEl.textContent = 'Unable to load push notification settings.';
+    });
+
+    toggleBtn.addEventListener('click', function () {
+      if (!vapidPublicKey) return;
+      toggleBtn.disabled = true;
+      navigator.serviceWorker.ready.then(function (reg) {
+        if (isSubscribed) {
+          return reg.pushManager.getSubscription().then(function (sub) {
+            var endpoint = sub ? sub.endpoint : '';
+            var unsubPromise = sub ? sub.unsubscribe() : Promise.resolve(true);
+            return unsubPromise.then(function () {
+              return fetch('/api/push/subscribe', {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ endpoint: endpoint })
+              });
+            });
+          }).then(function () {
+            isSubscribed = false;
+            syncUi();
+          });
+        }
+        return Notification.requestPermission().then(function (perm) {
+          if (perm !== 'granted') {
+            statusEl.textContent = 'Browser notification permission was denied.';
+            syncUi();
+            return;
+          }
+          return reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
+          }).then(function (sub) {
+            var subJson = sub.toJSON();
+            var payload = Object.assign({
+              endpoint: subJson.endpoint,
+              keys: subJson.keys
+            }, readPrefPayload());
+            return fetch('/api/push/subscribe', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+          }).then(function (r) {
+            if (r && r.ok) isSubscribed = true;
+            syncUi();
+          });
+        });
+      }).catch(function () {
+        statusEl.textContent = 'Failed to update push subscription.';
+        syncUi();
+      });
+    });
+
+    [cbRainouts, cbReminders, cbAnnouncements].forEach(function (cb) {
+      if (!cb) return;
+      cb.addEventListener('change', function () {
+        if (!isSubscribed) return;
+        fetch('/api/push/preferences', {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(readPrefPayload())
+        }).catch(function () { /* ignore transient error */ });
+      });
+    });
+  }
+
+
+  /**
+   * @param {any} val
+   * @param {number} [durationSec]
+   * @returns {number}
+   */
+  var ProfileUI = API._profileUi = API._profileUi || {};
+  function parseWalkupSong(r) { return ProfileUI.parseWalkupSong(r); }
+  function normalizeClipStart(v, d) { return ProfileUI.normalizeClipStart(v, d); }
+  function renderWalkupSongCard(s) { return typeof ProfileUI.renderWalkupSongCard === 'function' ? ProfileUI.renderWalkupSongCard(s) : undefined; }
+  function setupWalkupSongAutocomplete() { if (typeof ProfileUI.setupWalkupSongAutocomplete === 'function') ProfileUI.setupWalkupSongAutocomplete(); }
+})();
