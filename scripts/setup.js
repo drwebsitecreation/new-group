@@ -147,6 +147,8 @@ function parseSetupArgs(argv) {
       opts.rotateSecrets = true;
     } else if (arg === '--skip-db') {
       opts.skipDb = true;
+    } else if (arg === '--init-template') {
+      opts.initTemplate = true;
     } else if (arg === '--help' || arg === '-h') {
       opts.help = true;
     } else {
