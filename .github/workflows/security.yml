@@ -2,11 +2,12 @@ name: CI & Security Audit
 
 on:
   push:
-    branches: [trunk]
+    branches: [main, trunk]
   pull_request:
-    branches: [trunk]
+    branches: [main, trunk]
   schedule:
     - cron: '17 9 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
