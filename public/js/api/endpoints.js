@@ -354,8 +354,39 @@
     return this.request('GET', '/api/auth/users');
   };
 
+  API.createUser = function (payload) {
+    return this.request('POST', '/api/auth/users', payload || {});
+  };
+
+  API.updateUserWalkupSong = function (userId, walkupSong) {
+    return this.request('PUT', '/api/auth/users/' + encodeURIComponent(userId) + '/walkup-song', {
+      walkup_song: walkupSong || ''
+    });
+  };
+
+  API.searchWalkupMusic = function (query) {
+    return this.request('GET', '/api/auth/music-search?q=' + encodeURIComponent(query || ''), null, { noStore: true });
+  };
+
+  API.getWalkupMusicPreview = function (params) {
+    var qs = [];
+    if (params && params.deezerId) qs.push('deezerId=' + encodeURIComponent(params.deezerId));
+    if (params && params.q) qs.push('q=' + encodeURIComponent(params.q));
+    return this.request('GET', '/api/auth/music-preview?' + qs.join('&'), null, { noStore: true });
+  };
+
+  API.searchWalkupYoutube = function (query, durationSec) {
+    var url = '/api/auth/youtube-search?q=' + encodeURIComponent(query || '');
+    if (durationSec) url += '&duration=' + encodeURIComponent(String(durationSec));
+    return this.request('GET', url, null, { noStore: true });
+  };
+
   API.updateUserRole = function (userId, role) {
     return this.request('PUT', '/api/auth/users/' + encodeURIComponent(userId) + '/role', { role: role });
+  };
+
+  API.createAdminUser = function (payload) {
+    return this.createUser(payload);
   };
 
   API.updateUserBadges = function (userId, badges) {

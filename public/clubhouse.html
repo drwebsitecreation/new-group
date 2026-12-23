@@ -20,15 +20,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pickup Baseball Clubhouse — Community Chat &amp; Voice Dugout</title>
+  <link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin>
+  <link rel="preconnect" href="https://i.ytimg.com" crossorigin>
   <link rel="shortcut icon" href="/favicon.ico" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
-  <link rel="stylesheet" href="/css/clubhouse.css?v=203">
-  <link rel="stylesheet" href="/css/clubhouse/composer-context.css?v=203">
-  <link rel="stylesheet" href="/css/clubhouse/modals-themes.css?v=203">
-  <link rel="stylesheet" href="/css/dialog.css?v=203">
-  <link rel="stylesheet" href="/css/themes.css?v=203">
-  <link rel="stylesheet" href="/css/custom.css?v=203">
+  <link rel="stylesheet" href="/css/clubhouse.css?v=204">
+  <link rel="stylesheet" href="/css/clubhouse/composer-context.css?v=204">
+  <link rel="stylesheet" href="/css/clubhouse/modals-themes.css?v=204">
+  <link rel="stylesheet" href="/css/dialog.css?v=204">
+  <link rel="stylesheet" href="/css/themes.css?v=204">
+  <link rel="stylesheet" href="/css/custom.css?v=204">
 </head>
 <body class="clubhouse-body">
   <a href="#main-content" class="pbf-skip-link">Skip to main content</a>
@@ -215,6 +217,18 @@
         <button type="button" class="ch-icon-btn ch-context-close-btn" id="btn-close-context" aria-label="Close right panel">✕</button>
       </div>
 
+      <!-- Shared Moderator Walk-Up Song Player Bar (visible across Members & Mod tabs when playing) -->
+      <div id="ch-mod-walkup-player-bar" class="ch-bp-dj-bar hidden" style="margin:8px 10px 0 10px;" aria-label="Member Walk-Up Song Player">
+        <div class="ch-bp-dj-top">
+          <span class="ch-bp-dj-label">🎵 Walk-Up Player</span>
+          <div class="ch-bp-dj-controls">
+            <button type="button" class="ch-bp-dj-btn" id="btn-mod-walkup-stop" title="Stop walk-up clip" aria-label="Stop walk-up clip">⏹</button>
+          </div>
+        </div>
+        <div id="ch-mod-walkup-now" class="ch-bp-dj-now">Select a member's walk-up song to play</div>
+        <div id="ch-mod-walkup-yt-wrap" class="ch-bp-dj-yt-wrap hidden"></div>
+      </div>
+
       <!-- Tab 1: Live Sunday Game-Day Card & BP Slot Grid -->
       <div class="ch-context-body" id="tab-panel-sunday" role="tabpanel" aria-labelledby="tab-btn-sunday" tabindex="0">
         <div class="ch-widget-card" id="ch-sunday-card">
@@ -308,7 +322,7 @@
           <div class="ch-widget-title">
             <span>Clubhouse Roster &amp; Badges</span>
           </div>
-          <div id="ch-members-directory" style="display:flex;flex-direction:column;gap:8px;font-size:13px;"></div>
+          <div id="ch-members-directory" class="ch-members-list"></div>
         </div>
       </div>
 
@@ -322,12 +336,21 @@
           <div id="ch-mod-reports-list" class="ch-mod-list">Loading reports...</div>
         </div>
 
+        <div class="ch-widget-card" id="ch-mod-walkup-card">
+          <div class="ch-widget-title">
+            <span>🎵 Member Walk-Up Songs</span>
+            <button type="button" class="ch-promote-btn" id="btn-mod-refresh-walkup" aria-label="Refresh walk-up songs roster">↻ Refresh</button>
+          </div>
+          <input type="text" class="ch-input" id="ch-mod-walkup-search" placeholder="🔍 Filter by member name or song..." aria-label="Filter walk-up songs by member name or song" style="margin-bottom:8px;font-size:12px;padding:6px 8px;" />
+          <div id="ch-mod-walkup-list" class="ch-mod-list">Loading walk-up songs...</div>
+        </div>
+
         <div class="ch-widget-card">
           <div class="ch-widget-title">
             <span>🔇 Blanket Mute &amp; Moderator Roles</span>
             <button type="button" class="ch-promote-btn" id="btn-mod-refresh-users" aria-label="Refresh users list">↻ Refresh</button>
           </div>
-          <div id="ch-mod-users-list" class="ch-mod-list">Loading users...</div>
+          <div id="ch-mod-users-list" class="ch-mod-list ch-mod-users-list">Loading users...</div>
         </div>
       </div>
     </aside>
@@ -600,30 +623,30 @@
     </div>
   </div>
 
-  <script defer src="/js/api/i18n.js?v=203"></script>
-  <script defer src="/js/api/theme-banner.js?v=203"></script>
-  <script defer src="/js/api/ui.js?v=203"></script>
-  <script defer src="/js/api/endpoints.js?v=203"></script>
-  <script defer src="/js/api/media-calendar.js?v=203"></script>
-  <script defer src="/js/api.js?v=203"></script>
-  <script defer src="/js/dialog.js?v=203"></script>
-  <script defer src="/js/crypto/storage.js?v=203"></script>
-  <script defer src="/js/crypto.js?v=203"></script>
-  <script defer src="/js/store.js?v=203"></script>
-  <script defer src="/js/store/idb.js?v=203"></script>
-  <script defer src="/js/store/e2ee.js?v=203"></script>
-  <script defer src="/js/store/sync.js?v=203"></script>
-  <script defer src="/js/store/actions.js?v=203"></script>
-  <script defer src="/js/rtc.js?v=203"></script>
-  <script defer src="/js/clubhouse/layout.js?v=203"></script>
-  <script defer src="/js/clubhouse/shell-controls.js?v=203"></script>
-  <script defer src="/js/clubhouse/reactions.js?v=203"></script>
-  <script defer src="/js/clubhouse/messages.js?v=203"></script>
-  <script defer src="/js/clubhouse/composer.js?v=203"></script>
-  <script defer src="/js/clubhouse/e2ee-ui.js?v=203"></script>
-  <script defer src="/js/clubhouse/bp-dj.js?v=203"></script>
-  <script defer src="/js/clubhouse/directory-mod.js?v=203"></script>
-  <script defer src="/js/clubhouse/panels.js?v=203"></script>
-  <script defer src="/js/clubhouse.js?v=203"></script>
+  <script defer src="/js/api/i18n.js?v=204"></script>
+  <script defer src="/js/api/theme-banner.js?v=204"></script>
+  <script defer src="/js/api/ui.js?v=204"></script>
+  <script defer src="/js/api/endpoints.js?v=204"></script>
+  <script defer src="/js/api/media-calendar.js?v=204"></script>
+  <script defer src="/js/api.js?v=204"></script>
+  <script defer src="/js/dialog.js?v=204"></script>
+  <script defer src="/js/crypto/storage.js?v=204"></script>
+  <script defer src="/js/crypto.js?v=204"></script>
+  <script defer src="/js/store.js?v=204"></script>
+  <script defer src="/js/store/idb.js?v=204"></script>
+  <script defer src="/js/store/e2ee.js?v=204"></script>
+  <script defer src="/js/store/sync.js?v=204"></script>
+  <script defer src="/js/store/actions.js?v=204"></script>
+  <script defer src="/js/rtc.js?v=204"></script>
+  <script defer src="/js/clubhouse/layout.js?v=204"></script>
+  <script defer src="/js/clubhouse/shell-controls.js?v=204"></script>
+  <script defer src="/js/clubhouse/reactions.js?v=204"></script>
+  <script defer src="/js/clubhouse/messages.js?v=204"></script>
+  <script defer src="/js/clubhouse/composer.js?v=204"></script>
+  <script defer src="/js/clubhouse/e2ee-ui.js?v=204"></script>
+  <script defer src="/js/clubhouse/bp-dj.js?v=204"></script>
+  <script defer src="/js/clubhouse/directory-mod.js?v=204"></script>
+  <script defer src="/js/clubhouse/panels.js?v=204"></script>
+  <script defer src="/js/clubhouse.js?v=204"></script>
 </body>
 </html>

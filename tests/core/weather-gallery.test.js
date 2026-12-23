@@ -312,6 +312,80 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     assert.ok(rainLineMatch && rainLineMatch[1].trim().split(/\s+/).length === 120, '5-day hourly rainfall line must plot all 120 individual hours (24h x 5 days)');
     assert.ok(surfLineMatch && surfLineMatch[1].trim().split(/\s+/).length === 120, '5-day surface water line must plot all 120 individual hours (24h x 5 days)');
 
+    // Verify dual independent Y-axes: sustained light rain accumulates high surface water without squashing hourly rain line
+    const steadyPrecip = fiveDayTimes.map((t) => (t.startsWith('2026-11-05') || t.startsWith('2026-11-06') ? 0.08 : (t === '2026-11-08T10:00' ? 0.06 : 0)));
+    const rSteady = ws.calculateFieldDrainage({
+      time: fiveDayTimes,
+      precipitation: steadyPrecip,
+      temperature_2m: fiveDayTemps,
+      weathercode: fiveDayCodes
+    }, '2026-11-08T12:00', {
+      time: fiveDayDates,
+      precipitation_sum: [0, 1.92, 1.92, 0, 0.06]
+    });
+    ws.renderAssistantWidget('smart-rainout-widget', rSteady, { locationName: 'Bushrod Park Field 1' });
+    const dualAxisHtml = mockWidgetContainer.innerHTML;
+    assert.ok(dualAxisHtml.includes('pbf-rainplot-axis is-rain') && dualAxisHtml.includes('pbf-rainplot-axis is-surface'), '5-day plot must render separate left (hourly rain) and right (surface water) Y-axis labels');
+    assert.ok(dualAxisHtml.includes('Hourly rain (L: in/hr)') && dualAxisHtml.includes('Surface water (R: in)'), '5-day plot legend must label left and right axes');
+    const leftTopMatch = dualAxisHtml.match(/class="pbf-rainplot-axis is-rain">([^<]+)</);
+    const rightTopMatch = dualAxisHtml.match(/class="pbf-rainplot-axis is-surface">([^<]+)</);
+    assert.ok(leftTopMatch && rightTopMatch, '5-day plot must render top scale values for both axes');
+    assert.ok(parseFloat(rightTopMatch[1]) > parseFloat(leftTopMatch[1]) * 3, 'Surface water axis max must scale independently above hourly rain axis max');
+    assert.ok(dualAxisHtml.includes('hourly-axis-max rain') && dualAxisHtml.includes('hourly-axis-max surface'), 'Game-day hourly bar chart must render separate rain and surface water scale headers');
+
+    // Verify weather "Updated ..." relative timestamp formatting & single-visible-stamp invariant
+    assert.equal(typeof ws.formatUpdatedAgo, 'function');
+    assert.equal(typeof ws.renderUpdatedStampHtml, 'function');
+    assert.equal(typeof ws.syncUpdatedStampVisibility, 'function');
+    const nowTs = Date.now();
+    assert.equal(ws.formatUpdatedAgo(nowTs - 15000), 'Updated just now');
+    assert.equal(ws.formatUpdatedAgo(nowTs - 5 * 60000), 'Updated 5m ago');
+    assert.equal(ws.formatUpdatedAgo(nowTs - 3 * 3600000), 'Updated 3h ago');
+    assert.equal(ws.formatUpdatedAgo(nowTs - 2 * 86400000), 'Updated 2d ago');
+    assert.equal(ws.formatUpdatedAgo(0), '');
+
+    ws.renderAssistantWidget('smart-rainout-widget', Object.assign({}, rSat, { updatedAt: nowTs - 120000 }), { locationName: 'Bushrod Park Field 1' });
+    assert.ok(mockWidgetContainer.innerHTML.includes('weather-updated-stamp'), 'renderAssistantWidget must include .weather-updated-stamp when updatedAt is set');
+    assert.ok(mockWidgetContainer.innerHTML.includes('Updated 2m ago'), 'renderAssistantWidget must display relative updated time');
+
+    // Verify only one stamp is visible across multiple rendered surfaces and falls back when higher-priority surface is hidden
+    const makeMockStamp = (attrs, parent) => {
+      const a = Object.assign({}, attrs);
+      return {
+        hidden: true,
+        textContent: '',
+        parentNode: parent || null,
+        getAttribute: (k) => (a[k] != null ? String(a[k]) : null),
+        setAttribute: (k, v) => { a[k] = String(v); },
+        removeAttribute: (k) => { delete a[k]; }
+      };
+    };
+    const visiblePanel = { nodeType: 1, hidden: false, style: { display: 'block' }, parentNode: null };
+    const hiddenPanel = { nodeType: 1, hidden: false, style: { display: 'none' }, parentNode: null };
+    const stampRail = makeMockStamp({ 'data-weather-updated-ts': nowTs - 120000, 'data-weather-priority': 10, 'data-weather-seq': 1 }, visiblePanel);
+    const stampDrawer = makeMockStamp({ 'data-weather-updated-ts': nowTs - 120000, 'data-weather-priority': 25, 'data-weather-seq': 2 }, visiblePanel);
+    const stampAdminHidden = makeMockStamp({ 'data-weather-updated-ts': nowTs - 60000, 'data-weather-priority': 30, 'data-weather-seq': 3 }, hiddenPanel);
+    const mockStamps = [stampRail, stampDrawer, stampAdminHidden];
+    const prevQsa = sandbox.document.querySelectorAll;
+    sandbox.document.querySelectorAll = (sel) => (sel === '.weather-updated-stamp' ? mockStamps : []);
+    try {
+      const winner1 = ws.syncUpdatedStampVisibility();
+      assert.equal(winner1, stampDrawer, 'Visible calendar drawer (prio 25) must beat rail (prio 10) and hidden admin panel (prio 30)');
+      assert.equal(mockStamps.filter(s => !s.hidden).length, 1, 'Exactly one weather updated stamp must be visible');
+
+      hiddenPanel.style.display = 'block';
+      const winner2 = ws.syncUpdatedStampVisibility();
+      assert.equal(winner2, stampAdminHidden, 'Opening admin panel (prio 30) must claim the single visible stamp');
+      assert.equal(mockStamps.filter(s => !s.hidden).length, 1, 'Exactly one stamp must remain visible after opening admin panel');
+
+      hiddenPanel.style.display = 'none';
+      const winner3 = ws.syncUpdatedStampVisibility();
+      assert.equal(winner3, stampDrawer, 'Closing admin panel must fall back to visible drawer stamp');
+      assert.equal(mockStamps.filter(s => !s.hidden).length, 1, 'Exactly one stamp must remain visible after closing admin panel');
+    } finally {
+      sandbox.document.querySelectorAll = prevQsa;
+    }
+
     // 4. Verify UI Card & Page Integrations
     const appJs = ['app/calendar.js', 'app.js'].map((f) => fs.readFileSync(path.join(publicDir, 'js', f), 'utf8')).join('\n');
     assert.ok(appJs.includes('sunday-weather-badge'), 'app.js must render .sunday-weather-badge container on calendar cards');
@@ -379,7 +453,7 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     vm.createContext(swrSandbox);
     vm.runInContext(weatherJsCode, swrSandbox);
     const swrWs = swrSandbox.window.WeatherService;
-    const bushrodKey = 'pbf_weather_cache_37.8427_-122.2699';
+    const bushrodKey = 'pbf_weather_cache_nbm_37.8427_-122.2699';
 
     // Case A: 1-hour-old cache (>30m, <4h) returns cached 60°F immediately AND pushes fresh 72°F to onUpdate
     swrStore.set(bushrodKey, JSON.stringify({ timestamp: Date.now() - (60 * 60 * 1000), data: makePayload(60) }));
@@ -391,6 +465,55 @@ module.exports = async function registerWeatherGalleryTests(ctx, t9) {
     await new Promise((r) => setTimeout(r, 25));
     assert.ok(updatedFc && updatedFc.temperature === 72, 'Background SWR refresh must invoke onUpdate with live 72°F forecast');
     assert.equal(fetchCalls[0].init && fetchCalls[0].init.cache, 'no-store', 'Weather fetch must bypass browser HTTP cache with cache: no-store');
+    assert.ok(fetchCalls[0].url.includes('models=best_match,ncep_nbm_conus'), 'Weather fetch must request best_match and ncep_nbm_conus models');
+
+    // Unit tests for normalizeForecastPayload (NBM primary + best_match per-index fallback + unsuffixed passthrough)
+    const nbmMerged = swrWs.normalizeForecastPayload({
+      hourly: {
+        time: ['2026-11-08T12:00', '2026-11-08T13:00'],
+        precipitation_ncep_nbm_conus: [0.02, 0.0],
+        precipitation_best_match: [0.45, 0.0],
+        weathercode_ncep_nbm_conus: [2, 1],
+        weathercode_best_match: [63, 3],
+        temperature_2m_ncep_nbm_conus: [64, 66],
+        temperature_2m_best_match: [60, 61],
+        wind_speed_10m_ncep_nbm_conus: [7, 8],
+        wind_speed_10m_best_match: [12, 14],
+        direct_radiation_ncep_nbm_conus: [520, null],
+        direct_radiation_best_match: [410, 480],
+        cloud_cover_low_best_match: [15, 20],
+        cloud_cover_mid_best_match: [10, 5],
+        cloud_cover_high_best_match: [5, 0]
+      },
+      daily: {
+        time: ['2026-11-08'],
+        precipitation_sum_ncep_nbm_conus: [0.05],
+        precipitation_sum_best_match: [0.55],
+        uv_index_max_best_match: [5]
+      }
+    });
+    assert.deepEqual(nbmMerged.hourly.precipitation, [0.02, 0.0], 'NBM hourly precipitation must win over best_match');
+    assert.deepEqual(nbmMerged.hourly.weathercode, [2, 1], 'NBM weathercode must win over best_match');
+    assert.deepEqual(nbmMerged.hourly.temperature_2m, [64, 66], 'NBM temperature must win over best_match');
+    assert.deepEqual(nbmMerged.hourly.wind_speed_10m, [7, 8], 'NBM wind speed must win over best_match');
+    assert.deepEqual(nbmMerged.hourly.direct_radiation, [520, 480], 'Null NBM direct_radiation hour must fall back to best_match');
+    assert.deepEqual(nbmMerged.hourly.cloud_cover_low, [15, 20], 'Missing NBM cloud_cover_low must fall back to best_match');
+    assert.deepEqual(nbmMerged.hourly.cloud_cover_mid, [10, 5], 'Missing NBM cloud_cover_mid must fall back to best_match');
+    assert.deepEqual(nbmMerged.hourly.cloud_cover_high, [5, 0], 'Missing NBM cloud_cover_high must fall back to best_match');
+    assert.deepEqual(nbmMerged.daily.precipitation_sum, [0.05], 'NBM daily precipitation_sum must win over best_match');
+    assert.deepEqual(nbmMerged.daily.uv_index_max, [5], 'Missing NBM uv_index_max must fall back to best_match');
+
+    const nonConusMerged = swrWs.normalizeForecastPayload({
+      hourly: {
+        time: ['2026-11-08T12:00'],
+        precipitation_ncep_nbm_conus: [null],
+        precipitation_best_match: [0.12]
+      }
+    });
+    assert.deepEqual(nonConusMerged.hourly.precipitation, [0.12], 'Non-CONUS all-null NBM array must fall back to best_match');
+
+    const unsuffixedInput = { hourly: { time: ['2026-11-08T12:00'], precipitation: [0.01] }, daily: { time: ['2026-11-08'], precipitation_sum: [0.01] } };
+    assert.equal(swrWs.normalizeForecastPayload(unsuffixedInput), unsuffixedInput, 'Unsuffixed single-model payload must pass through unchanged');
 
     // Case B: 6-hour-old cache (>4h) must NOT return yesterday/stale 55°F — must await fresh 75°F live response
     const swrStoreOld = new Map([[bushrodKey, JSON.stringify({ timestamp: Date.now() - (6 * 60 * 60 * 1000), data: makePayload(55) })]]);

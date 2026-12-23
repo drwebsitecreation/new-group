@@ -312,6 +312,12 @@ interface PBFApiFacade {
   deleteDuty(eventId: number | string, dutyId: number | string): Promise<any>;
   getAttendeeCandidates(): Promise<any>;
   getUsers(): Promise<any>;
+  createUser(payload: Record<string, any>): Promise<any>;
+  createAdminUser(payload: Record<string, any>): Promise<any>;
+  updateUserWalkupSong(userId: number | string, walkupSong: string): Promise<any>;
+  searchWalkupMusic(query: string): Promise<any>;
+  getWalkupMusicPreview(params: { deezerId?: string; q?: string }): Promise<any>;
+  searchWalkupYoutube(query: string, durationSec?: number): Promise<any>;
   updateUserRole(userId: number | string, role: string): Promise<any>;
   updateUserBadges(userId: number | string, badges: any): Promise<any>;
   updateUserModerator(userId: number | string, isModerator: boolean): Promise<any>;
@@ -367,6 +373,17 @@ interface PBFApiFacade {
     }
   ): {
     seekTo(nextStartSec: number, nextDurationSec?: number): void;
+    pause?(): void;
+    loadVideo?(
+      nextVideoId: string,
+      nextStartSec: number,
+      nextDurationSec?: number,
+      callbacks?: {
+        onPlaying?: () => void;
+        onEnded?: () => void;
+        onError?: (code: number) => void;
+      }
+    ): void;
     destroy(): void;
   } | null;
   getGoogleDriveId(url: string): string | null;
@@ -392,6 +409,7 @@ interface WeatherServiceFacade {
   getPacificDateParts(dateInput?: Date | string | number): Record<string, any>;
   getPacificTodayDateKey(): string;
   fetchForecast(lat: number, lon: number, onFreshData?: ((data: any) => void) | null): Promise<any>;
+  normalizeForecastPayload(data: any): any;
   prefetchDefault(): void;
   calculateFieldDrainage(hourlyData: any, targetIso: string): Record<string, any>;
   buildDailyForecast(dailyData: any): any[];
@@ -401,6 +419,9 @@ interface WeatherServiceFacade {
   renderLoadingWidget(containerId: string): void;
   renderAssistantWidget(containerEl: Element | string | null, isoDateOrForecast?: string | Record<string, any> | null, locationOrOptions?: string | Record<string, any>, options?: Record<string, any>): Promise<void> | void;
   populateCardWeatherBadges(): void;
+  formatUpdatedAgo(timestampMs: number): string;
+  renderUpdatedStampHtml(timestampMs: number, surfaceId?: string, priority?: number): string;
+  syncUpdatedStampVisibility(): Element | null;
 }
 
 interface ClubhouseCryptoFacade {
@@ -495,6 +516,7 @@ interface ClubhouseStoreFacade {
   fetchModerationReports(status?: string): Promise<any>;
   resolveReport(reportId: number | string, action?: string, resolutionNote?: string): Promise<any>;
   fetchModerationUsers(): Promise<any>;
+  fetchModerationWalkupRoster(): Promise<any>;
   setUserGlobalMute(userId: number | string, muted: boolean, reason?: string): Promise<any>;
   setUserModerator(userId: number | string, isModerator: boolean): Promise<any>;
   muteUserPersonal(userId: number | string, reason?: string): Promise<any>;

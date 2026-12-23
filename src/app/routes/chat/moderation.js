@@ -38,7 +38,7 @@ chatModerationRouter.post('/reports', requireAuth, async (c) => {
   const baseballDb = c.env && (c.env.BASEBALL_DB || c.env.DB);
   if (!chatDb) return c.json({ error: 'Chat database unavailable.' }, 500);
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const targetType = String(body.target_type || '').trim().toLowerCase();
   const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
 
@@ -239,7 +239,7 @@ chatModerationRouter.patch('/moderation/reports/:id', requireModerator, async (c
     }
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const nextStatus = String(body.status || 'resolved').trim().toLowerCase();
   if (!['open', 'resolved', 'dismissed'].includes(nextStatus)) {
     return c.json({ error: "Invalid report status. Must be 'open', 'resolved', or 'dismissed'." }, 400);
@@ -273,7 +273,8 @@ chatModerationRouter.get('/moderation/users', requireModerator, async (c) => {
            COALESCE(is_moderator, 0) as is_moderator,
            COALESCE(chat_muted, 0) as chat_muted,
            chat_muted_reason,
-           chat_muted_at
+           chat_muted_at,
+           walkup_song
     FROM users
     WHERE COALESCE(clubhouse_opted_in, 0) = 1
       AND NOT EXISTS (SELECT 1 FROM banned_emails b WHERE LOWER(b.email) = LOWER(users.email))
@@ -291,6 +292,35 @@ chatModerationRouter.get('/moderation/users', requireModerator, async (c) => {
   return c.json({
     users: (results || []).filter((u) => !optedOutIds.has(Number(u.id)))
   });
+});
+
+chatModerationRouter.get('/moderation/walkup-roster', requireModerator, async (c) => {
+  const user = c.get('user');
+  const optResp = rejectIfClubhouseOptedOut(c, user);
+  if (optResp) return optResp;
+  const mutedResp = rejectIfChatMuted(c, user);
+  if (mutedResp) return mutedResp;
+  const baseballDb = c.env && (c.env.BASEBALL_DB || c.env.DB);
+  if (!baseballDb) return c.json({ error: 'Database unavailable.' }, 500);
+
+  const { results } = await baseballDb.prepare(`
+    SELECT id, name, email, walkup_song, COALESCE(clubhouse_opted_in, 0) as clubhouse_opted_in
+    FROM users
+    WHERE walkup_song IS NOT NULL AND TRIM(walkup_song) != ''
+      AND NOT EXISTS (SELECT 1 FROM banned_emails b WHERE LOWER(b.email) = LOWER(users.email))
+    ORDER BY name COLLATE NOCASE ASC
+    LIMIT 500
+  `).all();
+
+  const roster = (results || []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    walkup_song: row.walkup_song,
+    is_offline: Boolean(row.email && String(row.email).toLowerCase().endsWith('@noemail.invalid')),
+    clubhouse_opted_in: Boolean(row.clubhouse_opted_in)
+  }));
+
+  return c.json({ roster });
 });
 
 chatModerationRouter.put('/moderation/users/:id/mute', requireModerator, async (c) => {
@@ -331,7 +361,7 @@ chatModerationRouter.put('/moderation/users/:id/mute', requireModerator, async (
     return c.json({ error: 'Only an Administrator can blanket-mute an Event Organizer.' }, 403);
   }
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const shouldMute = body.muted !== undefined ? Boolean(body.muted) : true;
   const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 300) : '';
 
@@ -413,7 +443,7 @@ chatModerationRouter.post('/mutes', requireAuth, async (c) => {
   const baseballDb = c.env && (c.env.BASEBALL_DB || c.env.DB);
   if (!chatDb) return c.json({ error: 'Chat database unavailable.' }, 500);
 
-  const body = await c.req.json().catch(() => ({}));
+  const body = await /** @type {any} */ (c.req).json().catch(() => ({}));
   const targetUserId = parseInt(body.muted_user_id !== undefined ? body.muted_user_id : body.user_id, 10);
   if (!targetUserId || isNaN(targetUserId)) {
     return c.json({ error: 'Valid muted_user_id is required.' }, 400);

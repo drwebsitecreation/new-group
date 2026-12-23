@@ -102,10 +102,10 @@ export async function upsertUserAndCreateSession(c, cleanEmail, fallbackName, { 
 
 export async function handleSendCode(c) {
   try {
-    const body = await c.req.json();
+    const body = await /** @type {any} */ (c.req).json();
     let { email, name, cf_turnstile_response } = body;
     const sharedDevice = Boolean(body.shared_device || body.sharedDevice);
-    if (!isValidEmailAddress(email)) {
+    if (!isValidEmailAddress(email) || email.trim().toLowerCase().endsWith('.invalid')) {
       return c.json({ error: 'A valid email address is required.' }, 400);
     }
 

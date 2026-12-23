@@ -15,6 +15,7 @@
  */
 
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const { initDatabase, baseballD1, chatD1, d1 } = require('./db');
 const { createNodeHttpBridge, getFullRequestUrl, sendWebResponse } = require('./d1-sqlite');
@@ -36,7 +37,7 @@ app.use((req, res, next) => {
   res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-  const unsafeNonePaths = ['/gallery', '/gallery.html', '/profile', '/profile.html', '/clubhouse', '/clubhouse.html'];
+  const unsafeNonePaths = ['/gallery', '/gallery.html', '/profile', '/profile.html', '/clubhouse', '/clubhouse.html', '/admin', '/admin.html'];
   res.setHeader('Cross-Origin-Embedder-Policy', unsafeNonePaths.includes(req.path) ? 'unsafe-none' : 'credentialless');
   if (!req.path.startsWith('/api/')) {
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://cloudflareinsights.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://drive.google.com; media-src 'self' https: data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;");
@@ -100,8 +101,10 @@ app.use(express.static(publicDir, {
   }
 }));
 
+const notFoundHtml = fs.readFileSync(path.join(publicDir, '404.html'), 'utf8');
+
 app.get('/{*splat}', (req, res) => {
-  res.status(404).sendFile(path.join(publicDir, '404.html'));
+  res.status(404).type('html').send(notFoundHtml);
 });
 
 let server = null;

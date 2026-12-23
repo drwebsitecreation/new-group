@@ -341,6 +341,21 @@
   line-height: 1;
 }
 
+.hourly-axis-max-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hourly-axis-max.rain {
+  color: #0369a1;
+}
+
+.hourly-axis-max.surface {
+  color: #b45309;
+}
+
 .hourly-axis-val {
   height: 14px;
   line-height: 14px;
@@ -465,11 +480,13 @@
 }
 
 [data-theme="dark"] .hourly-axis-val.rain,
+[data-theme="dark"] .hourly-axis-max.rain,
 [data-theme="dark"] .drainage-val-row.rain.has-value {
   color: #38bdf8;
 }
 
 [data-theme="dark"] .hourly-axis-val.surface,
+[data-theme="dark"] .hourly-axis-max.surface,
 [data-theme="dark"] .drainage-val-row.surface.has-value {
   color: #fbbf24;
 }
@@ -489,6 +506,12 @@
    Variant B v3 Compact Field, Surface Water & Sunlight Telemetry Card
    Uses semantic theme tokens so all 18 MLB themes + dark mode stay WCAG AA.
    ========================================================================== */
+#smart-rainout-widget {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .pbf-telemetry-card {
   background: var(--bg-subtle);
   border: 1px solid var(--border);
@@ -497,6 +520,9 @@
   padding: 13px 15px;
   margin-bottom: 16px;
   box-shadow: none;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .pbf-tel-grid {
@@ -533,6 +559,8 @@
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .pbf-tel-sub {
@@ -540,6 +568,8 @@
   color: var(--text-muted);
   margin-top: 2px;
   line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .pbf-sun-val-bright { color: var(--primary); }
@@ -549,6 +579,8 @@
 
 .pbf-tel-section {
   margin-top: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pbf-tel-subhead {
@@ -612,6 +644,9 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .pbf-rainplot-svg {
@@ -656,6 +691,18 @@
   font-size: 8px;
   font-weight: 600;
   fill: var(--text-muted);
+}
+
+.pbf-rainplot-axis.is-rain {
+  fill: #2563eb;
+}
+
+[data-theme="dark"] .pbf-rainplot-axis.is-rain {
+  fill: #60a5fa;
+}
+
+.pbf-rainplot-axis.is-surface {
+  fill: var(--primary);
 }
 
 .pbf-rainplot-rainarea {
@@ -720,6 +767,19 @@
   font-size: 0.62rem;
   font-weight: 800;
   color: var(--text-muted);
+}
+
+.pbf-5day-gutter.is-rain {
+  color: #2563eb;
+}
+
+[data-theme="dark"] .pbf-5day-gutter.is-rain {
+  color: #60a5fa;
+}
+
+.pbf-5day-gutter.is-surface {
+  border-right: none;
+  color: var(--primary);
 }
 
 .pbf-5day-col {
@@ -792,6 +852,8 @@
   background: var(--bg-card);
   font-size: 0.72rem;
   line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .pbf-sun-hour.tone-bright {
@@ -835,9 +897,14 @@
   font-size: 0.74rem;
   color: var(--text-muted);
   line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 680px) {
+  .pbf-telemetry-card {
+    padding: 11px 10px;
+  }
   .pbf-tel-grid {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -851,6 +918,30 @@
   .pbf-tel-cell:last-child {
     border-bottom: none;
     padding-bottom: 0;
+  }
+  .pbf-rainplot-legend {
+    gap: 6px;
+    font-size: 0.66rem;
+  }
+  .pbf-5day-gutter {
+    font-size: 0.56rem;
+    padding: 2px;
+  }
+  .pbf-5day-col {
+    padding: 4px 3px;
+    text-align: center;
+    overflow: hidden;
+  }
+  .pbf-5day-top {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    font-size: 0.64rem;
+    line-height: 1.15;
+  }
+  .pbf-5day-sub {
+    font-size: 0.58rem;
   }
   .pbf-sun-hours-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -918,4 +1009,26 @@
   .pbf-skel-plot {
     animation: none;
   }
+}
+
+.weather-updated-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.weather-updated-row-rail {
+  justify-content: flex-start;
+  margin: -4px 0 8px;
+}
+
+.weather-updated-stamp {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.weather-updated-stamp[hidden] {
+  display: none !important;
 }
